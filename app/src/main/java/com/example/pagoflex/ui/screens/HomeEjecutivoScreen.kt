@@ -47,28 +47,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pagoflex.R
 import com.example.pagoflex.model.CompromisoEmpresa
 import com.example.pagoflex.model.EstadoCompromiso
+import com.example.pagoflex.model.FiltroEjecutivo
 import com.example.pagoflex.model.MotivoAnulacion
 import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.BotonPrincipal
 import com.example.pagoflex.ui.components.EtiquetaEstado
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
+import com.example.pagoflex.ui.styles.EstilosCampo
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.utils.Validaciones
 import com.example.pagoflex.viewmodel.EjecutivoViewModel
-
-private enum class FiltroEjecutivo(val etiqueta: String) {
-    TODOS("Todos"),
-    VIGENTES("Vigentes"),
-    ANULADOS("Anulados");
-
-    fun incluye(estado: EstadoCompromiso): Boolean = when (this) {
-        TODOS -> true
-        VIGENTES -> estado != EstadoCompromiso.ANULADO
-        ANULADOS -> estado == EstadoCompromiso.ANULADO
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,8 +74,6 @@ fun HomeEjecutivoScreen(
 ) {
 
     var compromisoAAnular by remember { mutableStateOf<CompromisoEmpresa?>(null) }
-
-    var filtro by remember { mutableStateOf(FiltroEjecutivo.TODOS) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel.mensaje) {
@@ -169,17 +157,33 @@ fun HomeEjecutivoScreen(
                 )
             }
             item {
-                FiltroChips(filtro = filtro, alCambiar = { filtro = it })
+                BuscadorCliente(
+                    texto = viewModel.busquedaCliente,
+                    alCambiar = viewModel::cambiarBusquedaCliente,
+                    alLimpiar = viewModel::limpiarBusquedaCliente
+                )
+            }
+            item {
+                FiltroChips(filtro = viewModel.filtro, alCambiar = viewModel::cambiarFiltro)
             }
 
-            val visibles = viewModel.compromisos
-                .filter { filtro.incluye(it.estado) }
-                .sortedBy { it.estado.prioridadLista }
+            val visibles = viewModel.compromisosVisibles
+            val buscando = viewModel.busquedaCliente.isNotBlank()
 
+            if (buscando && visibles.isNotEmpty()) {
+                item {
+                    Text(
+                        text = resumenBusqueda(visibles.size, viewModel.clientesVisibles),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             if (visibles.isEmpty()) {
                 item {
                     Text(
-                        text = "No hay compromisos en esta categoría.",
+                        text = if (buscando) "No hay compromisos de ese cliente en esta categoría."
+                        else "No hay compromisos en esta categoría.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -273,6 +277,33 @@ private fun DialogoAnulacion(
             TextButton(onClick = alCancelar) { Text("Cancelar") }
         }
     )
+}
+
+@Composable
+private fun BuscadorCliente(texto: String, alCambiar: (String) -> Unit, alLimpiar: () -> Unit) {
+    OutlinedTextField(
+        value = texto,
+        onValueChange = alCambiar,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Buscar cliente por nombre o RUT") },
+        leadingIcon = {
+            Icon(painter = painterResource(R.drawable.ic_buscar), contentDescription = null)
+        },
+        trailingIcon = {
+            if (texto.isNotEmpty()) {
+                TextButton(onClick = alLimpiar) { Text("Limpiar") }
+            }
+        },
+        singleLine = true,
+        shape = EstilosCampo.forma,
+        colors = EstilosCampo.colores()
+    )
+}
+
+private fun resumenBusqueda(compromisos: Int, clientes: Int): String {
+    val textoCompromisos = if (compromisos == 1) "1 compromiso" else "$compromisos compromisos"
+    val textoClientes = if (clientes == 1) "1 cliente" else "$clientes clientes"
+    return "$textoCompromisos de $textoClientes"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -57,7 +57,7 @@ class AgenteViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun codigoDelAgente(): String? {
         if (agenteCodigo == null) {
             val rutSinFormato = rutAgente.trim().uppercase().replace(".", "").replace("-", "")
-            agenteCodigo = db.agenteDao().buscarPorRut(rutSinFormato)?.codigo
+            agenteCodigo = db.agenteDao().buscarPorRut(rutSinFormato)?.codigo ?: rutSinFormato
         }
         return agenteCodigo
     }

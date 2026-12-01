@@ -7,5 +7,7 @@ data class Usuario(
     val correo: String,
     val rol: RolUsuario,
     val correoSecundario: String = "",
-    val telefono: String = ""
+    val telefono: String = "",
+    val empresaCodigo: String? = null,
+    val tieneFoto: Boolean = false
 )

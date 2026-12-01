@@ -91,7 +91,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
     fun cargarDatosDelRol(usuario: Usuario) {
         when (usuario.rol) {
             RolUsuario.USUARIO_FINAL -> compromisosViewModel.cargarUsuario(usuario.rut)
-            RolUsuario.EJECUTIVO -> ejecutivoViewModel.cargarEjecutivo(usuario.rut)
+            RolUsuario.EJECUTIVO -> ejecutivoViewModel.cargarEjecutivo(usuario.rut, usuario.empresaCodigo)
             RolUsuario.AGENTE -> agenteViewModel.cargarAgente(usuario.rut)
         }
     }

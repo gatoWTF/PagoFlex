@@ -36,6 +36,7 @@ import com.example.pagoflex.ui.screens.HomeEjecutivoScreen
 import com.example.pagoflex.ui.screens.InicioScreen
 import com.example.pagoflex.ui.screens.LoginScreen
 import com.example.pagoflex.ui.screens.PerfilScreen
+import com.example.pagoflex.ui.screens.RecuperarContrasenaScreen
 import com.example.pagoflex.ui.screens.CambiarContrasenaScreen
 import com.example.pagoflex.ui.screens.RegistrarCompromisoScreen
 import com.example.pagoflex.ui.screens.RegistroScreen
@@ -46,6 +47,7 @@ import com.example.pagoflex.viewmodel.CompromisosViewModel
 import com.example.pagoflex.viewmodel.ConfiguracionViewModel
 import com.example.pagoflex.viewmodel.EjecutivoViewModel
 import com.example.pagoflex.viewmodel.LoginViewModel
+import com.example.pagoflex.viewmodel.RecuperarContrasenaViewModel
 import com.example.pagoflex.viewmodel.RegistroViewModel
 import com.example.pagoflex.viewmodel.SesionViewModel
 import com.example.pagoflex.viewmodel.CambiarContrasenaViewModel
@@ -141,7 +143,20 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 errorCorreo = loginViewModel.errorCorreo,
                 errorContrasena = loginViewModel.errorContrasena,
                 errorGeneral = loginViewModel.errorGeneral,
-                cargando = loginViewModel.cargando
+                cargando = loginViewModel.cargando,
+                onOlvideContrasena = {
+                    loginViewModel.limpiar()
+                    navController.navigate(Rutas.RecuperarContrasena.ruta)
+                }
+            )
+        }
+
+        composable(Rutas.RecuperarContrasena.ruta) {
+            val recuperarViewModel: RecuperarContrasenaViewModel = viewModel()
+            RecuperarContrasenaScreen(
+                viewModel = recuperarViewModel,
+                alVolver = { navController.popBackStack() },
+                alTerminar = { navController.popBackStack() }
             )
         }
 

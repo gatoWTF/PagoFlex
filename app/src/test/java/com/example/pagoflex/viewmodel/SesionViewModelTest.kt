@@ -37,6 +37,38 @@ class SesionViewModelTest {
     }
 
     @Test
+    fun iniciarSesion_conFotoEnElServidor_loRecuerda() {
+        val sesion = SesionViewModel()
+
+        sesion.iniciarSesion(cuentaDePrueba.copy(tieneFoto = true))
+
+        Assert.assertTrue(sesion.tieneFotoEnServidor)
+    }
+
+    @Test
+    fun cargarFoto_sinFotoEnElServidor_noDescargaNada() {
+        val sesion = SesionViewModel()
+        sesion.iniciarSesion(cuentaDePrueba)
+        var decodifico = false
+
+        sesion.cargarFoto { decodifico = true; null }
+
+        Assert.assertFalse(decodifico)
+        Assert.assertNull(sesion.fotoPerfil)
+    }
+
+    @Test
+    fun cargarFoto_sinSesion_noHaceNada() {
+        val sesion = SesionViewModel()
+        var decodifico = false
+
+        sesion.cargarFoto { decodifico = true; null }
+
+        Assert.assertFalse(decodifico)
+        Assert.assertFalse(sesion.subiendoFoto)
+    }
+
+    @Test
     fun iniciarSesion_guardaLosDatosDeLaCuenta() {
         val sesion = SesionViewModel()
         sesion.iniciarSesion(cuentaDePrueba)

@@ -2,6 +2,7 @@ package com.example.pagoflex.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -99,27 +100,25 @@ fun PerfilScreen(
 
     LaunchedEffect(sesion.cuentaEliminada) {
         if (sesion.cuentaEliminada) {
-            withContext(Dispatchers.IO) { FotoPerfil.borrar(context, sesion.rut) }
             Toast.makeText(context, "Tu cuenta fue eliminada", Toast.LENGTH_LONG).show()
             sesion.consumirCuentaEliminada()
             alCuentaEliminada()
         }
     }
 
-    LaunchedEffect(sesion.rut) {
-        if (sesion.fotoPerfil == null && sesion.rut.isNotBlank()) {
-            val guardada = withContext(Dispatchers.IO) { FotoPerfil.cargar(context, sesion.rut) }
-            if (guardada != null) sesion.mostrarFotoGuardada(guardada)
-        }
+    LaunchedEffect(sesion.idUsuario) {
+        sesion.cargarFoto { bytes -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
     }
 
     fun usarFoto(uri: Uri) {
         scope.launch {
-            val foto = withContext(Dispatchers.IO) {
-                FotoPerfil.leer(context, uri)?.also { FotoPerfil.guardar(context, sesion.rut, it) }
+            val foto = withContext(Dispatchers.IO) { FotoPerfil.leer(context, uri) }
+            if (foto == null) {
+                snackbarHostState.showSnackbar(AvisoError("No se pudo abrir la imagen"))
+                return@launch
             }
-            if (foto != null) sesion.cambiarFoto(foto)
-            else snackbarHostState.showSnackbar(AvisoError("No se pudo abrir la imagen"))
+            val jpg = withContext(Dispatchers.Default) { FotoPerfil.comoJpg(foto) }
+            sesion.subirFoto(foto, jpg)
         }
     }
 
@@ -219,18 +218,28 @@ fun PerfilScreen(
             }
             BotonSecundario(
                 texto = "Tomar foto",
-                onClick = { tomarFoto() },
+                onClick = { if (!sesion.subiendoFoto) tomarFoto() },
                 modifier = Modifier.fillMaxWidth()
             )
             BotonSecundario(
                 texto = "Elegir de galería",
                 onClick = {
-                    galeriaLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    if (!sesion.subiendoFoto) {
+                        galeriaLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (sesion.subiendoFoto) {
+                Text(
+                    text = "Subiendo la foto al servidor...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),

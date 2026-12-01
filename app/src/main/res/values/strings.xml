@@ -43,6 +43,7 @@
     <string name="btn_ingresar">Ingresar</string>
     <string name="btn_crear_cuenta">Crear cuenta</string>
 
+    <string name="accion_olvide_contrasena">¿Olvidaste tu contraseña?</string>
     <string name="pregunta_sin_cuenta">¿No tienes cuenta?</string>
     <string name="accion_crear_cuenta">Crear cuenta</string>
     <string name="pregunta_con_cuenta">¿Ya tienes cuenta?</string>

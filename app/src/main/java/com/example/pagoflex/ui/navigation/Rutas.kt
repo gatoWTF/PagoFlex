@@ -6,6 +6,7 @@ sealed class Rutas(val ruta: String) {
 
     object Login : Rutas("login")
     object Registro : Rutas("registro")
+    object RecuperarContrasena : Rutas("recuperar")
 
     object InicioUsuario : Rutas("usuario/inicio")
     object Perfil : Rutas("usuario/perfil")

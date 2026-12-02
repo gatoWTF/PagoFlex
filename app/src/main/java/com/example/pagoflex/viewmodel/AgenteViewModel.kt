@@ -10,7 +10,9 @@ import com.example.pagoflex.data.CompromisoRepository
 import com.example.pagoflex.data.local.PagoFlexDatabase
 import com.example.pagoflex.data.remote.ReporteResponse
 import com.example.pagoflex.model.EstadoReporte
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class ReporteGestion(
     val numero: String,
@@ -55,12 +57,13 @@ class AgenteViewModel @JvmOverloads constructor(
         }
     }
 
-    private suspend fun codigoDelAgente(): String? {
-        if (agenteCodigo == null) {
-            val rutSinFormato = rutAgente.trim().uppercase().replace(".", "").replace("-", "")
-            agenteCodigo = db.agenteDao().buscarPorRut(rutSinFormato)?.codigo ?: rutSinFormato
-        }
-        return agenteCodigo
+    private suspend fun codigoDelAgente(): String {
+        agenteCodigo?.let { return it }
+        val rutSinFormato = rutAgente.trim().uppercase().replace(".", "").replace("-", "")
+        withTimeoutOrNull(5000) { db.agenteDao().observarTodos().first { it.isNotEmpty() } }
+        val codigo = db.agenteDao().buscarPorRut(rutSinFormato)?.codigo ?: rutSinFormato
+        agenteCodigo = codigo
+        return codigo
     }
 
     fun actualizar() {
@@ -69,10 +72,7 @@ class AgenteViewModel @JvmOverloads constructor(
 
     fun tomar(numero: String) {
         viewModelScope.launch {
-            val codigo = codigoDelAgente() ?: run {
-                avisarError("No se encontró tu ficha de agente")
-                return@launch
-            }
+            val codigo = codigoDelAgente()
             try {
                 repositorio.tomarReporte(numero, codigo)
                 mensaje = "Reporte tomado"
@@ -85,10 +85,7 @@ class AgenteViewModel @JvmOverloads constructor(
 
     fun resolver(numero: String, respuesta: String) {
         viewModelScope.launch {
-            val codigo = codigoDelAgente() ?: run {
-                avisarError("No se encontró tu ficha de agente")
-                return@launch
-            }
+            val codigo = codigoDelAgente()
             try {
                 repositorio.resolverReporte(numero, codigo, respuesta.trim())
                 mensaje = "Reporte resuelto"

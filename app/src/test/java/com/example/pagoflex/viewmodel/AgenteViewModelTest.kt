@@ -12,6 +12,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -28,14 +29,17 @@ class AgenteViewModelTest {
     private val repositorio = mockk<CompromisoRepository>()
     private val db = mockk<PagoFlexDatabase>()
     private val agenteDao = mockk<AgenteDao>()
+    private val fichas = MutableStateFlow(DatosSemilla.agentes)
 
     private lateinit var viewModel: AgenteViewModel
 
     @Before
     fun preparar() {
         every { db.agenteDao() } returns agenteDao
-        coEvery { agenteDao.buscarPorRut(any()) } returns null
-        coEvery { agenteDao.buscarPorRut("16248317K") } returns DatosSemilla.agentes.first()
+        every { agenteDao.observarTodos() } returns fichas
+        coEvery { agenteDao.buscarPorRut(any()) } answers {
+            fichas.value.firstOrNull { it.rut.replace(".", "").replace("-", "") == firstArg<String>() }
+        }
         coEvery { repositorio.listarReportes() } returns listOf(
             DatosDePrueba.reporte("RP-1"),
             DatosDePrueba.reporte("RP-2", estado = EstadoReporte.EN_GESTION, agente = "AG-01"),
@@ -53,6 +57,17 @@ class AgenteViewModelTest {
         assertEquals(2, viewModel.cantidadAbiertos)
         assertEquals(listOf("RP-2"), viewModel.reportes.filter { it.esMio }.map { it.numero })
         assertEquals("Crédito de consumo · cuota 1 de 12", viewModel.reportes.first().detalleCompromiso)
+    }
+
+    @Test
+    fun cargarAgente_recienInstalada_esperaQueRoomTengaLasFichas() {
+        fichas.value = emptyList()
+        viewModel.cargarAgente("16.248.317-K")
+
+        fichas.value = DatosSemilla.agentes
+        regla.dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("RP-2"), viewModel.reportes.filter { it.esMio }.map { it.numero })
     }
 
     @Test

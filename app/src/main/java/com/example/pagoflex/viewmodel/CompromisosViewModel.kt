@@ -21,10 +21,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
-
-    private val db = PagoFlexDatabase.obtener(app)
-    private val repositorio = CompromisoRepository()
+class CompromisosViewModel @JvmOverloads constructor(
+    app: Application,
+    private val db: PagoFlexDatabase = PagoFlexDatabase.obtener(app),
+    private val repositorio: CompromisoRepository = CompromisoRepository()
+) : AndroidViewModel(app) {
 
     private var rutUsuario: String? = null
 

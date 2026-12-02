@@ -24,11 +24,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class EjecutivoViewModel(app: Application) : AndroidViewModel(app) {
-
-    private val db = PagoFlexDatabase.obtener(app)
-    private val repositorio = CompromisoRepository()
-    private val usuarios = UsuarioRepository()
+class EjecutivoViewModel @JvmOverloads constructor(
+    app: Application,
+    private val db: PagoFlexDatabase = PagoFlexDatabase.obtener(app),
+    private val repositorio: CompromisoRepository = CompromisoRepository(),
+    private val usuarios: UsuarioRepository = UsuarioRepository()
+) : AndroidViewModel(app) {
 
     private var empresaCodigo: String? = null
     private var ejecutivoCodigo: String? = null

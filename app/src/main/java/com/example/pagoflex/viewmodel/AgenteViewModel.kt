@@ -27,10 +27,11 @@ data class ReporteGestion(
     val esMio: Boolean
 )
 
-class AgenteViewModel(app: Application) : AndroidViewModel(app) {
-
-    private val db = PagoFlexDatabase.obtener(app)
-    private val repositorio = CompromisoRepository()
+class AgenteViewModel @JvmOverloads constructor(
+    app: Application,
+    private val db: PagoFlexDatabase = PagoFlexDatabase.obtener(app),
+    private val repositorio: CompromisoRepository = CompromisoRepository()
+) : AndroidViewModel(app) {
 
     private var agenteCodigo: String? = null
     private var rutAgente: String = ""

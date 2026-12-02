@@ -1,0 +1,196 @@
+package com.example.pagoflex.viewmodel
+
+import com.example.pagoflex.data.CompromisoRepository
+import com.example.pagoflex.data.local.DatosSemilla
+import com.example.pagoflex.data.local.PagoFlexDatabase
+import com.example.pagoflex.data.local.dao.EmpresaClienteDao
+import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
+import com.example.pagoflex.data.remote.PagoResponse
+import com.example.pagoflex.model.Comprobante
+import com.example.pagoflex.model.EstadoCompromiso
+import com.example.pagoflex.model.EstadoReporte
+import com.example.pagoflex.model.MotivoAnulacion
+import com.example.pagoflex.soporte.DatosDePrueba
+import com.example.pagoflex.soporte.DatosDePrueba.RUT_CAMILA
+import com.example.pagoflex.soporte.ReglaCorrutinas
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+class CompromisosViewModelTest {
+
+    @get:Rule
+    val regla = ReglaCorrutinas()
+
+    private val repositorio = mockk<CompromisoRepository>()
+    private val empresaDao = mockk<EmpresaClienteDao>()
+    private val db = mockk<PagoFlexDatabase>()
+    private val empresas = MutableStateFlow(DatosSemilla.empresas)
+
+    private lateinit var viewModel: CompromisosViewModel
+
+    @Before
+    fun preparar() {
+        every { db.empresaClienteDao() } returns empresaDao
+        every { empresaDao.observarTodas() } returns empresas
+        coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } returns listOf(
+            DatosDePrueba.compromiso("CP-1", EstadoCompromiso.PENDIENTE, monto = 10000, fecha = "10-01-2027"),
+            DatosDePrueba.compromiso("CP-2", EstadoCompromiso.VENCIDO, monto = 5000, recargo = 2000, fecha = "01-11-2026"),
+            DatosDePrueba.compromiso("CP-3", EstadoCompromiso.PENDIENTE, monto = 3000, fecha = "20-12-2026"),
+            DatosDePrueba.compromiso("CP-4", EstadoCompromiso.PAGADO, cuota = 12, total = 12),
+            DatosDePrueba.compromiso(
+                "CP-5",
+                EstadoCompromiso.ANULADO,
+                motivo = MotivoAnulacion.OTRO,
+                comentario = "Cobro duplicado"
+            )
+        )
+        coEvery { repositorio.listarComprobantes(RUT_CAMILA) } returns listOf(
+            DatosDePrueba.comprobante("CPR-1", "CP-4", "01-10-2026 10:00", aTiempo = true),
+            DatosDePrueba.comprobante("CPR-2", "CP-99", "01-11-2026 09:00", aTiempo = false)
+        )
+        coEvery { repositorio.listarReportesDe(RUT_CAMILA) } returns listOf(
+            DatosDePrueba.reporte("RP-1", "CP-1", EstadoReporte.RESUELTO, respuesta = "Primera respuesta"),
+            DatosDePrueba.reporte("RP-2", "CP-1", EstadoReporte.RESUELTO, respuesta = "Ya fue corregido"),
+            DatosDePrueba.reporte("RP-3", "CP-2", EstadoReporte.ABIERTO)
+        )
+        viewModel = CompromisosViewModel(mockk(), db, repositorio)
+    }
+
+    @Test
+    fun cargarUsuario_traeLosCompromisosConElNombreDeLaEmpresa() {
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals(5, viewModel.compromisos.size)
+        assertEquals("Crédito Andino", viewModel.buscarPorFolio("CP-1")?.empresa)
+        assertEquals("Otro: Cobro duplicado", viewModel.buscarPorFolio("CP-5")?.motivoAnulacion)
+        assertFalse(viewModel.cargando)
+        assertFalse(viewModel.errorCarga)
+    }
+
+    @Test
+    fun resumenDelMes_sumaSoloLoQueFaltaPorPagar() {
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals(3, viewModel.porPagar.size)
+        assertEquals(20000, viewModel.totalPorPagar)
+        assertEquals(1, viewModel.cantidadVencidos)
+        assertEquals("20-12-2026", viewModel.proximoVencimiento)
+    }
+
+    @Test
+    fun porcentajeCumplimiento_cuentaLosPagosATiempo() {
+        assertEquals(100, viewModel.porcentajeCumplimiento)
+
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals(50, viewModel.porcentajeCumplimiento)
+    }
+
+    @Test
+    fun comprobantes_quedanDelMasNuevoAlMasAntiguo() {
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals(listOf("CPR-2", "CPR-1"), viewModel.comprobantes.map { it.folio })
+        assertEquals("Crédito Andino", viewModel.buscarComprobante("CPR-2")?.concepto)
+        assertTrue(viewModel.buscarComprobante("CPR-1")!!.creditoTerminado)
+    }
+
+    @Test
+    fun cargarUsuario_sinEmpresasEnRoom_muestraElCodigo() {
+        empresas.value = emptyList<EmpresaClienteEntity>()
+
+        viewModel.cargarUsuario(RUT_CAMILA)
+        regla.dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("EC-03", viewModel.buscarPorFolio("CP-1")?.empresa)
+    }
+
+    @Test
+    fun cargarUsuario_conElServidorCaido_avisaYPermiteReintentar() {
+        coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } throws
+            Exception("Sin conexión") andThen listOf(DatosDePrueba.compromiso())
+
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertTrue(viewModel.errorCarga)
+        assertTrue(viewModel.mensajeEsError)
+        assertEquals("Sin conexión", viewModel.mensaje)
+
+        viewModel.consumirMensaje()
+        viewModel.reintentar()
+
+        assertFalse(viewModel.errorCarga)
+        assertNull(viewModel.mensaje)
+        assertEquals(1, viewModel.compromisos.size)
+    }
+
+    @Test
+    fun pagar_entregaElComprobanteConLaSiguienteCuota() {
+        coEvery { repositorio.pagar("CP-1") } returns PagoResponse(
+            DatosDePrueba.comprobante("CPR-9", "CP-1"),
+            DatosDePrueba.compromiso("CP-6", cuota = 2)
+        )
+        viewModel.cargarUsuario(RUT_CAMILA)
+        var recibido: Comprobante? = null
+
+        viewModel.pagar("CP-1") { recibido = it }
+
+        assertEquals("CPR-9", recibido?.folio)
+        assertEquals("2 de 12", recibido?.siguienteCuota?.cuota)
+        assertTrue(viewModel.esPagoRecien("CPR-9"))
+        assertEquals(recibido, viewModel.buscarComprobante("CPR-9"))
+    }
+
+    @Test
+    fun pagar_conError_noEntregaComprobante() {
+        coEvery { repositorio.pagar("CP-4") } throws Exception("Este compromiso no se puede pagar")
+        viewModel.cargarUsuario(RUT_CAMILA)
+        var recibido: Comprobante? = null
+
+        viewModel.pagar("CP-4") { recibido = it }
+
+        assertNull(recibido)
+        assertEquals("Este compromiso no se puede pagar", viewModel.mensaje)
+    }
+
+    @Test
+    fun reportarProblema_avisaElNumeroDelReporte() {
+        coEvery { repositorio.crearReporte("CP-1", RUT_CAMILA, "Otro", "Detalle") } returns DatosDePrueba.reporte("RP-7")
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        viewModel.reportarProblema("CP-1", "Otro", "Detalle")
+
+        assertEquals("Reporte RP-7 enviado", viewModel.mensaje)
+        assertFalse(viewModel.mensajeEsError)
+    }
+
+    @Test
+    fun reportarProblema_conErrorOSinSesion() {
+        coEvery { repositorio.crearReporte(any(), any(), any(), any()) } throws Exception("Ya hay un reporte abierto")
+
+        viewModel.reportarProblema("CP-1", "Otro", "Detalle")
+        coVerify(exactly = 0) { repositorio.crearReporte(any(), any(), any(), any()) }
+
+        viewModel.cargarUsuario(RUT_CAMILA)
+        viewModel.reportarProblema("CP-1", "Otro", "Detalle")
+        assertEquals("Ya hay un reporte abierto", viewModel.mensaje)
+    }
+
+    @Test
+    fun respuestaDeSoporte_muestraLaDelUltimoReporteResuelto() {
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals("Ya fue corregido", viewModel.respuestaDeSoporte("CP-1"))
+        assertNull(viewModel.respuestaDeSoporte("CP-2"))
+    }
+}

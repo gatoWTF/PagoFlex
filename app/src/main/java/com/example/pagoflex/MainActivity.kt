@@ -36,6 +36,10 @@ import com.example.pagoflex.ui.screens.HomeEjecutivoScreen
 import com.example.pagoflex.ui.screens.InicioScreen
 import com.example.pagoflex.ui.screens.LoginScreen
 import com.example.pagoflex.ui.screens.PerfilScreen
+import com.example.pagoflex.ui.screens.HomeAdminScreen
+import com.example.pagoflex.viewmodel.AdminViewModel
+import com.example.pagoflex.data.local.PagoFlexDatabase
+import androidx.compose.ui.platform.LocalContext
 import com.example.pagoflex.ui.screens.RecuperarContrasenaScreen
 import com.example.pagoflex.ui.screens.CambiarContrasenaScreen
 import com.example.pagoflex.ui.screens.RegistrarCompromisoScreen
@@ -90,12 +94,14 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
     val ejecutivoViewModel: EjecutivoViewModel = viewModel()
     val agenteViewModel: AgenteViewModel = viewModel()
     val sesionViewModel: SesionViewModel = viewModel()
+    val adminViewModel: AdminViewModel = viewModel()
 
     fun cargarDatosDelRol(usuario: Usuario) {
         when (usuario.rol) {
             RolUsuario.USUARIO_FINAL -> compromisosViewModel.cargarUsuario(usuario.rut)
             RolUsuario.EJECUTIVO -> ejecutivoViewModel.cargarEjecutivo(usuario.rut, usuario.empresaCodigo)
             RolUsuario.AGENTE -> agenteViewModel.cargarAgente(usuario.rut)
+            RolUsuario.ADMINISTRADOR -> adminViewModel.cargar(usuario.id)
         }
     }
 
@@ -346,6 +352,20 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 alRegistrar = { navController.navigate(Rutas.RegistrarCompromiso.ruta) },
                 alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
+                alCerrarSesion = { irALogin(navController) },
+                bienvenida = sesionViewModel.bienvenida,
+                alMostrarBienvenida = sesionViewModel::consumirBienvenida
+            )
+        }
+
+        composable(Rutas.HomeAdmin.ruta) {
+            val context = LocalContext.current
+            LaunchedEffect(Unit) {
+                adminViewModel.cargarEmpresas(PagoFlexDatabase.obtener(context).empresaClienteDao())
+            }
+            HomeAdminScreen(
+                viewModel = adminViewModel,
+                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
                 alMostrarBienvenida = sesionViewModel::consumirBienvenida

@@ -35,12 +35,15 @@ sealed class Rutas(val ruta: String) {
     object HomeEjecutivo : Rutas("ejecutivo/inicio")
     object RegistrarCompromiso : Rutas("ejecutivo/registrar")
 
+    object HomeAdmin : Rutas("admin/inicio")
+
     companion object {
 
         fun homeDeRol(rol: RolUsuario): Rutas = when (rol) {
             RolUsuario.USUARIO_FINAL -> InicioUsuario
             RolUsuario.AGENTE -> HomeAgente
             RolUsuario.EJECUTIVO -> HomeEjecutivo
+            RolUsuario.ADMINISTRADOR -> HomeAdmin
         }
     }
 }

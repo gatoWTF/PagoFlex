@@ -111,6 +111,9 @@ class CompromisosViewModel @JvmOverloads constructor(
         mensaje = texto
     }
 
+    val resumenDisponible: Boolean
+        get() = compromisos.isNotEmpty() || (!cargando && !errorCarga)
+
     val porPagar: List<Compromiso>
         get() = compromisos.filter { it.estaPorPagar }
 

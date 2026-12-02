@@ -124,6 +124,7 @@ class CompromisosViewModelTest {
 
         assertTrue(viewModel.errorCarga)
         assertTrue(viewModel.mensajeEsError)
+        assertFalse(viewModel.resumenDisponible)
         assertEquals("Sin conexión", viewModel.mensaje)
 
         viewModel.consumirMensaje()
@@ -131,6 +132,7 @@ class CompromisosViewModelTest {
 
         assertFalse(viewModel.errorCarga)
         assertNull(viewModel.mensaje)
+        assertTrue(viewModel.resumenDisponible)
         assertEquals(1, viewModel.compromisos.size)
     }
 

@@ -48,6 +48,7 @@ import com.example.pagoflex.viewmodel.ConfiguracionViewModel
 import com.example.pagoflex.viewmodel.EjecutivoViewModel
 import com.example.pagoflex.viewmodel.LoginViewModel
 import com.example.pagoflex.viewmodel.RecuperarContrasenaViewModel
+import com.example.pagoflex.viewmodel.RegistrarCompromisoViewModel
 import com.example.pagoflex.viewmodel.RegistroViewModel
 import com.example.pagoflex.viewmodel.SesionViewModel
 import com.example.pagoflex.viewmodel.CambiarContrasenaViewModel
@@ -352,6 +353,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
         }
 
         composable(Rutas.RegistrarCompromiso.ruta) {
+            val formularioCompromiso: RegistrarCompromisoViewModel = viewModel()
             val feriadosViewModel: FeriadosViewModel = viewModel()
             LaunchedEffect(Unit) {
                 ejecutivoViewModel.limpiarErrorRegistro()
@@ -359,6 +361,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 feriadosViewModel.cargar(Calendar.getInstance().get(Calendar.YEAR))
             }
             RegistrarCompromisoScreen(
+                formulario = formularioCompromiso,
                 alVolver = { navController.popBackStack() },
                 onRegistrar = { deudor, rut, concepto, totalCuotas, cuotaInicial, montoCuota, fecha ->
                     ejecutivoViewModel.registrarCompromiso(

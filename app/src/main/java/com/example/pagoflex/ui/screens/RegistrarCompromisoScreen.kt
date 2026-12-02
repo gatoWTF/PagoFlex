@@ -33,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -52,7 +51,7 @@ import com.example.pagoflex.ui.styles.EstilosCampo
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
 import com.example.pagoflex.utils.Validaciones
-import kotlinx.coroutines.delay
+import com.example.pagoflex.viewmodel.RegistrarCompromisoViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,6 +60,7 @@ import java.util.TimeZone
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrarCompromisoScreen(
+    formulario: RegistrarCompromisoViewModel,
     alVolver: () -> Unit,
     onRegistrar: (deudor: String, rut: String, concepto: String, totalCuotas: Int, cuotaInicial: Int, montoCuota: Int, fecha: String) -> Unit,
     errorServidor: String? = null,
@@ -71,87 +71,19 @@ fun RegistrarCompromisoScreen(
     onAnioDeLaFecha: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var deudor by rememberSaveable { mutableStateOf("") }
-    var rut by rememberSaveable { mutableStateOf("") }
-    var concepto by rememberSaveable { mutableStateOf("") }
-    var totalCuotas by rememberSaveable { mutableStateOf("") }
-    var cuotaInicial by rememberSaveable { mutableStateOf("1") }
-    var monto by rememberSaveable { mutableStateOf("") }
-    var fecha by rememberSaveable { mutableStateOf("") }
-    var intentoEnvio by remember { mutableStateOf(false) }
-
-    var registrando by remember { mutableStateOf(false) }
-
     var mostrarCalendario by remember { mutableStateOf(false) }
 
-    fun formularioValido(): Boolean {
-        val fechaIngresada = fecha.replace("/", "-")
-        return deudor.isNotBlank() &&
-            Validaciones.nombreSoloLetras(deudor) &&
-            Validaciones.rutValido(rut) &&
-            concepto.isNotBlank() &&
-            Validaciones.cantidadCuotasValida(totalCuotas) &&
-            Validaciones.cuotaInicialValida(cuotaInicial, totalCuotas) &&
-            Validaciones.montoValido(monto) &&
-            Validaciones.fechaValida(fechaIngresada) &&
-            Validaciones.fechaNoAnteriorAHoy(fechaIngresada)
-    }
-
     LaunchedEffect(errorServidor) {
-        if (errorServidor != null) registrando = false
+        if (errorServidor != null) formulario.detenerEnvio()
     }
 
     LaunchedEffect(nombreDeudor) {
-        if (nombreDeudor != null) deudor = nombreDeudor
+        if (nombreDeudor != null) formulario.cambiarDeudor(nombreDeudor)
     }
 
-    LaunchedEffect(registrando) {
-        if (registrando) {
-            delay(1000)
-            if (!formularioValido()) {
-                registrando = false
-                return@LaunchedEffect
-            }
-            onRegistrar(
-                deudor,
-                rut,
-                concepto,
-                totalCuotas.trim().toInt(),
-                cuotaInicial.trim().toInt(),
-                monto.trim().toInt(),
-                fecha.replace("/", "-")
-            )
-        }
-    }
-
-    val errorDeudor = when {
-        !intentoEnvio -> null
-        deudor.isBlank() -> "Ingresa el nombre del deudor"
-        !Validaciones.nombreSoloLetras(deudor) -> "El nombre no puede llevar números"
-        else -> null
-    }
-    val errorRut = when {
-        !intentoEnvio -> null
-        rut.isBlank() -> "Ingresa el RUT del deudor"
-        !Validaciones.rutValido(rut) -> "RUT inválido"
-        else -> null
-    }
-    val errorConcepto = if (intentoEnvio && concepto.isBlank()) "Ingresa el concepto" else null
-    val errorTotalCuotas = if (intentoEnvio && !Validaciones.cantidadCuotasValida(totalCuotas))
-        "Ingresa una cantidad entre 1 y ${Validaciones.MAXIMO_CUOTAS}" else null
-    val errorCuotaInicial = if (intentoEnvio && !Validaciones.cuotaInicialValida(cuotaInicial, totalCuotas))
-        "Debe estar entre 1 y la cantidad de cuotas" else null
-    val errorMonto = if (intentoEnvio && !Validaciones.montoValido(monto)) "Monto inválido (entero positivo)" else null
-
-    val fechaConGuiones = fecha.replace("/", "-")
-    val errorFecha = when {
-        !intentoEnvio -> null
-        !Validaciones.fechaValida(fechaConGuiones) -> "Ingresa una fecha válida (DD/MM/AAAA)"
-        !Validaciones.fechaNoAnteriorAHoy(fechaConGuiones) -> "La fecha no puede ser anterior a hoy"
-        else -> null
-    }
-
-    val fechaCompleta = Validaciones.fechaValida(fechaConGuiones)
+    val errorFecha = formulario.errorFecha
+    val fechaConGuiones = formulario.fechaConGuiones
+    val fechaCompleta = formulario.fechaCompleta
     val feriadoElegido = if (fechaCompleta) Validaciones.feriadoEn(fechaConGuiones, feriados) else null
     val proximoFeriado = Validaciones.proximoFeriado(feriados)
 
@@ -191,59 +123,59 @@ fun RegistrarCompromisoScreen(
             verticalArrangement = Arrangement.spacedBy(Dimens.espacioChico)
         ) {
             CampoTexto(
-                valor = rut,
+                valor = formulario.rut,
                 onValorCambia = {
-                    rut = it
+                    formulario.cambiarRut(it)
                     onRutCambia(it)
                 },
                 etiqueta = "RUT del deudor",
                 icono = R.drawable.ic_otro,
-                error = errorRut
+                error = formulario.errorRut
             )
             CampoTexto(
-                valor = deudor,
-                onValorCambia = { deudor = it },
+                valor = formulario.deudor,
+                onValorCambia = formulario::cambiarDeudor,
                 etiqueta = "Nombre del deudor",
                 icono = R.drawable.ic_perfil,
-                error = errorDeudor,
+                error = formulario.errorDeudor,
                 ayuda = if (nombreDeudor != null) "Nombre de la cuenta PagoFlex con este RUT" else null,
                 soloLectura = nombreDeudor != null
             )
             CampoTexto(
-                valor = concepto,
-                onValorCambia = { concepto = it },
+                valor = formulario.concepto,
+                onValorCambia = formulario::cambiarConcepto,
                 etiqueta = "Concepto",
                 icono = R.drawable.ic_otro,
-                error = errorConcepto
+                error = formulario.errorConcepto
             )
             CampoTexto(
-                valor = totalCuotas,
-                onValorCambia = { totalCuotas = it },
+                valor = formulario.totalCuotas,
+                onValorCambia = formulario::cambiarTotalCuotas,
                 etiqueta = "Cantidad de cuotas",
                 icono = R.drawable.ic_otro,
-                error = errorTotalCuotas,
+                error = formulario.errorTotalCuotas,
                 tipoTeclado = KeyboardType.Number
             )
             CampoTexto(
-                valor = cuotaInicial,
-                onValorCambia = { cuotaInicial = it },
+                valor = formulario.cuotaInicial,
+                onValorCambia = formulario::cambiarCuotaInicial,
                 etiqueta = "Cuota inicial",
                 icono = R.drawable.ic_otro,
-                error = errorCuotaInicial,
+                error = formulario.errorCuotaInicial,
                 tipoTeclado = KeyboardType.Number
             )
             CampoTexto(
-                valor = monto,
-                onValorCambia = { monto = it },
+                valor = formulario.monto,
+                onValorCambia = formulario::cambiarMonto,
                 etiqueta = "Monto de cada cuota (pesos)",
                 icono = R.drawable.ic_pagar,
-                error = errorMonto,
+                error = formulario.errorMonto,
                 tipoTeclado = KeyboardType.Number
             )
 
             OutlinedTextField(
-                value = TextFieldValue(fecha, selection = TextRange(fecha.length)),
-                onValueChange = { fecha = formatearFechaEntrada(it.text) },
+                value = TextFieldValue(formulario.fecha, selection = TextRange(formulario.fecha.length)),
+                onValueChange = { formulario.cambiarFecha(it.text) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Vencimiento de la cuota inicial") },
                 placeholder = { Text("DD/MM/AAAA") },
@@ -295,12 +227,9 @@ fun RegistrarCompromisoScreen(
             }
 
             BotonPrincipal(
-                texto = if (registrando) "Registrando…" else "Registrar",
-                onClick = {
-                    intentoEnvio = true
-                    if (formularioValido()) registrando = true
-                },
-                cargando = registrando,
+                texto = if (formulario.registrando) "Registrando…" else "Registrar",
+                onClick = { formulario.enviar(onRegistrar) },
+                cargando = formulario.registrando,
                 icono = R.drawable.ic_ingresar,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -333,7 +262,7 @@ fun RegistrarCompromisoScreen(
                         estadoCalendario.selectedDateMillis?.let { millis ->
                             val formato = SimpleDateFormat("dd/MM/yyyy", Locale.US)
                             formato.timeZone = TimeZone.getTimeZone("UTC")
-                            fecha = formato.format(Date(millis))
+                            formulario.cambiarFecha(formato.format(Date(millis)))
                         }
                         mostrarCalendario = false
                     }) { Text("Aceptar") }
@@ -368,21 +297,13 @@ fun RegistrarCompromisoScreen(
     }
 }
 
-private fun formatearFechaEntrada(entrada: String): String {
-    val digitos = entrada.filter { it.isDigit() }.take(8)
-    return buildString {
-        for (i in digitos.indices) {
-            append(digitos[i])
-            if ((i == 1 || i == 3) && i != digitos.lastIndex) append('/')
-        }
-    }
-}
+private val formularioDeMuestra = RegistrarCompromisoViewModel()
 
 @Preview(showBackground = true, name = "Claro")
 @Preview(showBackground = true, name = "Oscuro", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun RegistrarCompromisoScreenPreview() {
     PagoFlexTheme {
-        RegistrarCompromisoScreen(alVolver = {}, onRegistrar = { _, _, _, _, _, _, _ -> })
+        RegistrarCompromisoScreen(formulario = formularioDeMuestra, alVolver = {}, onRegistrar = { _, _, _, _, _, _, _ -> })
     }
 }

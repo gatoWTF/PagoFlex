@@ -125,6 +125,12 @@ fun InicioScreen(
     }
 
     fun avisarVencimiento() {
+        if (!viewModel.resumenDisponible) {
+            scope.launch {
+                snackbarHostState.showSnackbar(AvisoError("Todavía no se cargan tus compromisos. Intenta de nuevo"))
+            }
+            return
+        }
         if (!avisosActivos) {
             scope.launch {
                 snackbarHostState.showSnackbar(AvisoError("Tienes los avisos desactivados. Actívalos en Configuración"))
@@ -208,6 +214,11 @@ fun InicioScreen(
             item {
                 ResumenSituacion(
                     total = viewModel.totalPorPagar,
+                    avisoSinDatos = when {
+                        viewModel.resumenDisponible -> null
+                        viewModel.cargando -> "Cargando…"
+                        else -> "No disponible"
+                    },
                     proximoVencimiento = viewModel.proximoVencimiento,
                     vencidos = viewModel.cantidadVencidos
                 )
@@ -291,6 +302,7 @@ private fun DialogoPermisoNotificaciones(alActivar: () -> Unit, alRechazar: () -
 @Composable
 private fun ResumenSituacion(
     total: Int,
+    avisoSinDatos: String?,
     proximoVencimiento: String?,
     vencidos: Int
 ) {
@@ -305,7 +317,7 @@ private fun ResumenSituacion(
         Column(modifier = Modifier.padding(Dimens.espacioGrande)) {
             Text(text = "Total por pagar", style = MaterialTheme.typography.bodyMedium)
             Text(
-                text = FormatoMoneda.clp(total),
+                text = avisoSinDatos ?: FormatoMoneda.clp(total),
                 style = MaterialTheme.typography.headlineMedium
             )
             Row(
@@ -318,6 +330,7 @@ private fun ResumenSituacion(
                     Text(text = "Próximo vencimiento", style = MaterialTheme.typography.labelMedium)
                     Text(
                         text = when {
+                            avisoSinDatos != null -> avisoSinDatos
                             proximoVencimiento != null -> proximoVencimiento
                             vencidos > 0 -> "Paga tus vencidos"
                             else -> "Sin pagos pendientes"
@@ -327,7 +340,7 @@ private fun ResumenSituacion(
                 }
                 Column {
                     Text(text = "Vencidos", style = MaterialTheme.typography.labelMedium)
-                    Text(text = vencidos.toString(), style = MaterialTheme.typography.titleSmall)
+                    Text(text = if (avisoSinDatos == null) vencidos.toString() else "—", style = MaterialTheme.typography.titleSmall)
                 }
             }
         }

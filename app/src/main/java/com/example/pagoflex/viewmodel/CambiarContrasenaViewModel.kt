@@ -19,9 +19,12 @@ class CambiarContrasenaViewModel(
         private set
     var confirmar by mutableStateOf("")
         private set
-    var visible by mutableStateOf(false)
+    var actualVisible by mutableStateOf(false)
         private set
-
+    var nuevaVisible by mutableStateOf(false)
+        private set
+    var confirmarVisible by mutableStateOf(false)
+        private set
     var errorActual by mutableStateOf<String?>(null)
         private set
     var errorNueva by mutableStateOf<String?>(null)
@@ -38,7 +41,9 @@ class CambiarContrasenaViewModel(
     fun cambiarActual(valor: String) { actual = valor; errorActual = null; errorGeneral = null }
     fun cambiarNueva(valor: String) { nueva = valor; errorNueva = null }
     fun cambiarConfirmar(valor: String) { confirmar = valor; errorConfirmar = null }
-    fun alternarVisible() { visible = !visible }
+    fun alternarActualVisible() { actualVisible = !actualVisible }
+    fun alternarNuevaVisible() { nuevaVisible = !nuevaVisible }
+    fun alternarConfirmarVisible() { confirmarVisible = !confirmarVisible }
 
     fun validar(): Boolean {
         errorActual = if (actual.isBlank()) "Ingresa tu contraseña actual" else null

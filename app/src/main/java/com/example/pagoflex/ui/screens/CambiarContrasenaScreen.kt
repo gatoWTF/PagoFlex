@@ -71,24 +71,24 @@ fun CambiarContrasenaScreen(
                 valor = viewModel.actual,
                 onValorCambia = viewModel::cambiarActual,
                 etiqueta = "Contraseña actual",
-                visible = viewModel.visible,
-                onAlternarVisible = viewModel::alternarVisible,
+                visible = viewModel.actualVisible,
+                onAlternarVisible = viewModel::alternarActualVisible,
                 error = viewModel.errorActual
             )
             CampoContrasena(
                 valor = viewModel.nueva,
                 onValorCambia = viewModel::cambiarNueva,
                 etiqueta = "Nueva contraseña",
-                visible = viewModel.visible,
-                onAlternarVisible = viewModel::alternarVisible,
+                visible = viewModel.nuevaVisible,
+                onAlternarVisible = viewModel::alternarNuevaVisible,
                 error = viewModel.errorNueva
             )
             CampoContrasena(
                 valor = viewModel.confirmar,
                 onValorCambia = viewModel::cambiarConfirmar,
                 etiqueta = "Repite la nueva contraseña",
-                visible = viewModel.visible,
-                onAlternarVisible = viewModel::alternarVisible,
+                visible = viewModel.confirmarVisible,
+                onAlternarVisible = viewModel::alternarConfirmarVisible,
                 error = viewModel.errorConfirmar
             )
             val error = viewModel.errorGeneral

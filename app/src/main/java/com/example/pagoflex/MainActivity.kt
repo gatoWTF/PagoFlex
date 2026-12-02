@@ -195,7 +195,9 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 errorContrasena = registroViewModel.errorContrasena,
                 errorConfirmar = registroViewModel.errorConfirmar,
                 errorGeneral = registroViewModel.errorGeneral,
-                cargando = registroViewModel.cargando
+                cargando = registroViewModel.cargando,
+                confirmarVisible = registroViewModel.confirmarVisible,
+                onAlternarConfirmarVisible = registroViewModel::alternarConfirmarVisible
             )
         }
 

@@ -57,7 +57,9 @@ fun RegistroScreen(
     errorContrasena: String? = null,
     errorConfirmar: String? = null,
     errorGeneral: String? = null,
-    cargando: Boolean = false
+    cargando: Boolean = false,
+    confirmarVisible: Boolean = false,
+    onAlternarConfirmarVisible: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -103,7 +105,6 @@ fun RegistroScreen(
                 tipoTeclado = KeyboardType.Email,
                 onPerderFoco = onCorreoPerderFoco
             )
-
             CampoContrasena(
                 valor = contrasena,
                 onValorCambia = onContrasenaCambia,
@@ -117,8 +118,8 @@ fun RegistroScreen(
                 valor = confirmar,
                 onValorCambia = onConfirmarCambia,
                 etiqueta = stringResource(R.string.label_confirmar),
-                visible = contrasenaVisible,
-                onAlternarVisible = onAlternarVisible,
+                visible = confirmarVisible,
+                onAlternarVisible = onAlternarConfirmarVisible,
                 error = errorConfirmar
             )
 

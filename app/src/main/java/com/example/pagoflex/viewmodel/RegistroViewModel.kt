@@ -26,6 +26,8 @@ class RegistroViewModel(
         private set
     var contrasenaVisible by mutableStateOf(false)
         private set
+    var confirmarVisible by mutableStateOf(false)
+        private set
 
     var errorNombre by mutableStateOf<String?>(null)
         private set
@@ -62,6 +64,8 @@ class RegistroViewModel(
     }
 
     fun alternarContrasenaVisible() { contrasenaVisible = !contrasenaVisible }
+
+    fun alternarConfirmarVisible() { confirmarVisible = !confirmarVisible }
 
     fun validarRut() {
         errorRut = if (rut.isBlank() || Validaciones.rutValido(rut)) null else "RUT no válido"

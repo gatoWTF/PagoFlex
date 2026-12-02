@@ -63,4 +63,12 @@ class RegistroViewModelTest {
         assertNull(viewModel.errorContrasena)
         assertNull(viewModel.errorConfirmar)
     }
+
+    @Test
+    fun alternarConfirmarVisible_soloMuestraLaConfirmacion() {
+        viewModel.alternarConfirmarVisible()
+
+        assertTrue(viewModel.confirmarVisible)
+        assertFalse(viewModel.contrasenaVisible)
+    }
 }

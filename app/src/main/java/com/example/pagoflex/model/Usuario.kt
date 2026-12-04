@@ -9,5 +9,7 @@ data class Usuario(
     val correoSecundario: String = "",
     val telefono: String = "",
     val empresaCodigo: String? = null,
-    val tieneFoto: Boolean = false
-)
+    val fotoUrl: String? = null
+) {
+    val tieneFoto: Boolean get() = !fotoUrl.isNullOrBlank()
+}

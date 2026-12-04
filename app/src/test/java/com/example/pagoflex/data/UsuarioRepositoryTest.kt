@@ -37,13 +37,13 @@ class UsuarioRepositoryTest {
     @Test
     fun iniciarSesion_convierteLaRespuestaEnUsuario() = runTest {
         coEvery { api.iniciarSesion(LoginRequest("crojas@correo.ejemplo", "Clave123")) } returns
-            DatosDePrueba.usuario(rolId = 2, foto = "fotos-perfil/usuario_1.jpg")
+            DatosDePrueba.usuario(rolId = 2, foto = "/api/usuarios/fotos/usuario_1.jpg")
 
         val usuario = repositorio.iniciarSesion("crojas@correo.ejemplo", "Clave123")
 
         assertEquals(RolUsuario.EJECUTIVO, usuario.rol)
         assertEquals("", usuario.telefono)
-        assertTrue(usuario.tieneFoto)
+        assertEquals("/api/usuarios/fotos/usuario_1.jpg", usuario.fotoUrl)
     }
 
     @Test
@@ -108,22 +108,22 @@ class UsuarioRepositoryTest {
     @Test
     fun foto_seSubeYSeDescarga() = runTest {
         val bytes = byteArrayOf(1, 2, 3)
-        coEvery { api.subirFoto(5, any()) } returns DatosDePrueba.usuario(5, foto = "fotos-perfil/usuario_5.jpg")
-        coEvery { api.descargarFoto(5) } returns bytes.toResponseBody()
+        coEvery { api.subirFoto(5, any()) } returns DatosDePrueba.usuario(5, foto = "/api/usuarios/fotos/usuario_5.jpg")
+        coEvery { api.descargarFoto("api/usuarios/fotos/usuario_5.jpg") } returns bytes.toResponseBody()
 
-        assertTrue(repositorio.subirFoto(5, bytes).tieneFoto)
-        assertArrayEquals(bytes, repositorio.descargarFoto(5))
+        assertEquals("/api/usuarios/fotos/usuario_5.jpg", repositorio.subirFoto(5, bytes).fotoUrl)
+        assertArrayEquals(bytes, repositorio.descargarFoto("/api/usuarios/fotos/usuario_5.jpg"))
     }
 
     @Test
     fun descargarFoto_segunElError_devuelveNullOAvisa() = runTest {
-        coEvery { api.descargarFoto(1) } throws DatosDePrueba.errorHttp(404)
-        coEvery { api.descargarFoto(2) } throws DatosDePrueba.errorHttp(500)
-        coEvery { api.descargarFoto(3) } throws IOException()
+        coEvery { api.descargarFoto("api/usuarios/fotos/usuario_1.jpg") } throws DatosDePrueba.errorHttp(404)
+        coEvery { api.descargarFoto("api/usuarios/fotos/usuario_2.jpg") } throws DatosDePrueba.errorHttp(500)
+        coEvery { api.descargarFoto("api/usuarios/fotos/usuario_3.jpg") } throws IOException()
 
-        assertNull(repositorio.descargarFoto(1))
-        assertEquals("Error del servidor (500)", mensajeDe { repositorio.descargarFoto(2) })
-        assertEquals("No se pudo conectar con el servidor", mensajeDe { repositorio.descargarFoto(3) })
+        assertNull(repositorio.descargarFoto("/api/usuarios/fotos/usuario_1.jpg"))
+        assertEquals("Error del servidor (500)", mensajeDe { repositorio.descargarFoto("/api/usuarios/fotos/usuario_2.jpg") })
+        assertEquals("No se pudo conectar con el servidor", mensajeDe { repositorio.descargarFoto("/api/usuarios/fotos/usuario_3.jpg") })
     }
 
     @Test

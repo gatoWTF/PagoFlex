@@ -34,8 +34,9 @@ class SesionViewModel(
 
     var fotoPerfil by mutableStateOf<Bitmap?>(null)
         private set
-    var tieneFotoEnServidor by mutableStateOf(false)
+    var fotoUrl by mutableStateOf<String?>(null)
         private set
+    val tieneFotoEnServidor: Boolean get() = fotoUrl != null
     var subiendoFoto by mutableStateOf(false)
         private set
 
@@ -67,7 +68,7 @@ class SesionViewModel(
         this.telefono = usuario.telefono
         this.correoSecundario = usuario.correoSecundario
         this.fotoPerfil = null
-        this.tieneFotoEnServidor = usuario.tieneFoto
+        this.fotoUrl = usuario.fotoUrl
         this.bienvenida = "Ingresaste como ${usuario.rol.etiqueta}"
         limpiarErrores()
     }
@@ -78,9 +79,9 @@ class SesionViewModel(
         subiendoFoto = true
         viewModelScope.launch {
             try {
-                repositorio.subirFoto(id, jpg)
+                val actualizado = repositorio.subirFoto(id, jpg)
                 fotoPerfil = foto
-                tieneFotoEnServidor = true
+                fotoUrl = actualizado.fotoUrl
                 mensaje = "Foto de perfil guardada en el servidor"
             } catch (e: Exception) {
                 mensajeEsError = true
@@ -92,11 +93,11 @@ class SesionViewModel(
     }
 
     fun cargarFoto(decodificar: (ByteArray) -> Bitmap?) {
-        val id = idUsuario ?: return
-        if (fotoPerfil != null || !tieneFotoEnServidor) return
+        val url = fotoUrl ?: return
+        if (fotoPerfil != null) return
         viewModelScope.launch {
             try {
-                fotoPerfil = repositorio.descargarFoto(id)?.let(decodificar)
+                fotoPerfil = repositorio.descargarFoto(url)?.let(decodificar)
             } catch (e: Exception) {
                 mensajeEsError = true
                 mensaje = "No se pudo descargar la foto de perfil"

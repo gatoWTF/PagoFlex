@@ -40,7 +40,7 @@ class SesionViewModelTest {
     fun iniciarSesion_conFotoEnElServidor_loRecuerda() {
         val sesion = SesionViewModel()
 
-        sesion.iniciarSesion(cuentaDePrueba.copy(tieneFoto = true))
+        sesion.iniciarSesion(cuentaDePrueba.copy(fotoUrl = "/api/usuarios/fotos/usuario_1.jpg"))
 
         Assert.assertTrue(sesion.tieneFotoEnServidor)
     }

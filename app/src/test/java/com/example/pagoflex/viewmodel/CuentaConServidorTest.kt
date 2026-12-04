@@ -134,7 +134,7 @@ class CuentaConServidorTest {
 
     @Test
     fun sesion_subirFoto_laMuestraYAvisa() {
-        coEvery { repositorio.subirFoto(1, any()) } returns camila.copy(tieneFoto = true)
+        coEvery { repositorio.subirFoto(1, any()) } returns camila.copy(fotoUrl = "/api/usuarios/fotos/usuario_1.jpg")
         val sesion = sesionIniciada()
         val foto = mockk<Bitmap>()
 
@@ -142,6 +142,7 @@ class CuentaConServidorTest {
 
         assertEquals(foto, sesion.fotoPerfil)
         assertTrue(sesion.tieneFotoEnServidor)
+        assertEquals("/api/usuarios/fotos/usuario_1.jpg", sesion.fotoUrl)
         assertEquals("Foto de perfil guardada en el servidor", sesion.mensaje)
     }
 
@@ -160,8 +161,8 @@ class CuentaConServidorTest {
     @Test
     fun sesion_cargarFoto_laDescargaDelServidor() {
         val foto = mockk<Bitmap>()
-        coEvery { repositorio.descargarFoto(1) } returns byteArrayOf(1, 2)
-        val sesion = sesionIniciada(camila.copy(tieneFoto = true))
+        coEvery { repositorio.descargarFoto("/api/usuarios/fotos/usuario_1.jpg") } returns byteArrayOf(1, 2)
+        val sesion = sesionIniciada(camila.copy(fotoUrl = "/api/usuarios/fotos/usuario_1.jpg"))
 
         sesion.cargarFoto { foto }
 
@@ -170,8 +171,8 @@ class CuentaConServidorTest {
 
     @Test
     fun sesion_cargarFoto_conError_avisa() {
-        coEvery { repositorio.descargarFoto(1) } throws Exception("Sin conexión")
-        val sesion = sesionIniciada(camila.copy(tieneFoto = true))
+        coEvery { repositorio.descargarFoto("/api/usuarios/fotos/usuario_1.jpg") } throws Exception("Sin conexión")
+        val sesion = sesionIniciada(camila.copy(fotoUrl = "/api/usuarios/fotos/usuario_1.jpg"))
 
         sesion.cargarFoto { mockk() }
 

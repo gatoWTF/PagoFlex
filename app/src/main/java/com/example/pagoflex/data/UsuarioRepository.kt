@@ -32,8 +32,8 @@ class UsuarioRepository(
         return llamar { usuarioApi.subirFoto(id, archivo) }.aUsuario()
     }
 
-    suspend fun descargarFoto(id: Long): ByteArray? = try {
-        usuarioApi.descargarFoto(id).bytes()
+    suspend fun descargarFoto(url: String): ByteArray? = try {
+        usuarioApi.descargarFoto(url.removePrefix("/")).bytes()
     } catch (e: HttpException) {
         if (e.code() == 404) null else throw Exception(mensajeDelServidor(e))
     } catch (e: IOException) {

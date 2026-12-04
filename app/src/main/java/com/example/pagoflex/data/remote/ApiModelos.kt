@@ -91,6 +91,6 @@ fun UsuarioResponse.aUsuario(): Usuario {
         correoSecundario = correoSecundario ?: "",
         telefono = telefono ?: "",
         empresaCodigo = empresaCodigo,
-        tieneFoto = !foto.isNullOrBlank()
+        fotoUrl = foto?.takeIf { it.isNotBlank() }
     )
 }

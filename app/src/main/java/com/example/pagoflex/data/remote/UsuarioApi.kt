@@ -11,6 +11,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Url
 
 interface UsuarioApi {
 
@@ -18,8 +19,8 @@ interface UsuarioApi {
     @PUT("api/usuarios/{id}/foto")
     suspend fun subirFoto(@Path("id") id: Long, @Part archivo: MultipartBody.Part): UsuarioResponse
 
-    @GET("api/usuarios/{id}/foto")
-    suspend fun descargarFoto(@Path("id") id: Long): ResponseBody
+    @GET
+    suspend fun descargarFoto(@Url url: String): ResponseBody
 
     @POST("api/usuarios/recuperacion")
     suspend fun solicitarRecuperacion(@Body datos: RecuperacionRequest): RecuperacionResponse

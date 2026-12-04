@@ -4,6 +4,7 @@ import com.example.pagoflex.data.CompromisoRepository
 import com.example.pagoflex.data.local.DatosSemilla
 import com.example.pagoflex.data.local.PagoFlexDatabase
 import com.example.pagoflex.data.local.dao.AgenteDao
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoReporte
 import com.example.pagoflex.soporte.DatosDePrueba
 import com.example.pagoflex.soporte.DatosDePrueba.RUT_CAMILA
@@ -138,5 +139,11 @@ class AgenteViewModelTest {
 
         assertEquals("Sin conexión", viewModel.mensaje)
         assertTrue(viewModel.reportes.isEmpty())
+        assertTrue(viewModel.estado is EstadoCarga.Error)
+
+        coEvery { repositorio.listarReportes() } returns emptyList()
+        viewModel.actualizar()
+
+        assertEquals(EstadoCarga.Listo, viewModel.estado)
     }
 }

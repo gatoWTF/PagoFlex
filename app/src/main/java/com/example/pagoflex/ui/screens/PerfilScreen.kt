@@ -79,7 +79,6 @@ import kotlinx.coroutines.withContext
 fun PerfilScreen(
     sesion: SesionViewModel,
     alVolver: () -> Unit,
-    alCambiarContrasena: () -> Unit = {},
     alEditarPerfil: () -> Unit = {},
     alCuentaEliminada: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -269,17 +268,9 @@ fun PerfilScreen(
                     FilaDato("Correo", sesion.correo.ifBlank { "Sin registrar" })
                 }
 
-
-                    BotonSecundario(
-                        texto = "Editar mis datos",
-                        onClick = alEditarPerfil,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-
                 BotonSecundario(
-                    texto = "Cambiar contraseña",
-                    onClick = alCambiarContrasena,
+                    texto = "Editar mis datos",
+                    onClick = alEditarPerfil,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

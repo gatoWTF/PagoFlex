@@ -14,6 +14,7 @@ import com.example.pagoflex.data.remote.CompromisoResponse
 import com.example.pagoflex.data.remote.NuevoCompromisoRequest
 import com.example.pagoflex.data.remote.textoAnulacion
 import com.example.pagoflex.model.CompromisoEmpresa
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.model.FiltroEjecutivo
 import com.example.pagoflex.model.MotivoAnulacion
@@ -86,24 +87,47 @@ class EjecutivoViewModel @JvmOverloads constructor(
         nombreDeudor = null
     }
 
+    var estado by mutableStateOf<EstadoCarga>(EstadoCarga.Listo)
+        private set
+
+    private var rutCuenta: String? = null
+    private var empresaCuenta: String? = null
+
     fun cargarEjecutivo(rut: String, empresaDeLaCuenta: String? = null) {
+        rutCuenta = rut
+        empresaCuenta = empresaDeLaCuenta
         empresaCodigo = null
         ejecutivoCodigo = null
         empresa = ""
         compromisos = emptyList()
         filtro = FiltroEjecutivo.TODOS
         busquedaCliente = ""
+        estado = EstadoCarga.Cargando
         viewModelScope.launch {
             val rutSinFormato = rut.trim().uppercase().replace(".", "").replace("-", "")
             val intentos = if (empresaDeLaCuenta == null) 10 else 2
             val ejecutivoLocal = esperarEjecutivo(rutSinFormato, intentos)
-            val codigoEmpresa = empresaDeLaCuenta ?: ejecutivoLocal?.empresaCodigo ?: return@launch
+            val codigoEmpresa = empresaDeLaCuenta ?: ejecutivoLocal?.empresaCodigo
+            if (codigoEmpresa == null) {
+                estado = EstadoCarga.Error("No se encontró la empresa de tu cuenta. Cierra sesión y vuelve a entrar.")
+                return@launch
+            }
             ejecutivoCodigo = ejecutivoLocal?.codigo ?: rutSinFormato
             empresaCodigo = codigoEmpresa
             empresa = db.empresaClienteDao().obtenerPorCodigo(codigoEmpresa)?.nombreFantasia
                 ?: codigoEmpresa
             recargar()
         }
+    }
+
+    fun reintentar() {
+        if (estado == EstadoCarga.Cargando) return
+        if (empresaCodigo == null) {
+            rutCuenta?.let { cargarEjecutivo(it, empresaCuenta) }
+            return
+        }
+        estado = EstadoCarga.Cargando
+        viewModelScope.launch { recargar() }
     }
 
     private suspend fun esperarEjecutivo(rutSinFormato: String, intentos: Int): EjecutivoEntity? {
@@ -118,7 +142,9 @@ class EjecutivoViewModel @JvmOverloads constructor(
         val codigo = empresaCodigo ?: return
         try {
             compromisos = repositorio.listarPorEmpresa(codigo).map { it.aModelo() }
+            estado = EstadoCarga.Listo
         } catch (e: Exception) {
+            if (compromisos.isEmpty()) estado = EstadoCarga.Error()
             avisarError(e.message)
         }
     }

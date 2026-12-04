@@ -40,6 +40,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.pagoflex.R
 import com.example.pagoflex.model.EstadoReporte
+import com.example.pagoflex.ui.components.AvisoCarga
 import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
@@ -127,7 +128,11 @@ fun HomeAgenteScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Bandeja de reportes", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                text = if (viewModel.cantidadAbiertos == 1) "1 abierto" else "${viewModel.cantidadAbiertos} abiertos",
+                                text = when {
+                                    !viewModel.estado.hayDatos -> "Sin datos"
+                                    viewModel.cantidadAbiertos == 1 -> "1 abierto"
+                                    else -> "${viewModel.cantidadAbiertos} abiertos"
+                                },
                                 style = MaterialTheme.typography.headlineMedium
                             )
                         }
@@ -143,12 +148,16 @@ fun HomeAgenteScreen(
 
             if (viewModel.reportes.isEmpty()) {
                 item {
-                    Text(
-                        text = "No hay reportes por ahora.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Dimens.espacioChico)
-                    )
+                    if (viewModel.estado.hayDatos) {
+                        Text(
+                            text = "No hay reportes por ahora.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = Dimens.espacioChico)
+                        )
+                    } else {
+                        AvisoCarga(estado = viewModel.estado, alReintentar = viewModel::actualizar)
+                    }
                 }
             }
 

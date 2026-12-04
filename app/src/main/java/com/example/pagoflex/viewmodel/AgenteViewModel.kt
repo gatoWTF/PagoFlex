@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.pagoflex.data.CompromisoRepository
 import com.example.pagoflex.data.local.PagoFlexDatabase
 import com.example.pagoflex.data.remote.ReporteResponse
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoReporte
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -45,12 +46,16 @@ class AgenteViewModel @JvmOverloads constructor(
     var mensajeEsError by mutableStateOf(false)
         private set
 
+    var estado by mutableStateOf<EstadoCarga>(EstadoCarga.Listo)
+        private set
+
     val cantidadAbiertos: Int get() = reportes.count { it.estado == EstadoReporte.ABIERTO }
 
     fun cargarAgente(rut: String) {
         rutAgente = rut
         agenteCodigo = null
         reportes = emptyList()
+        estado = EstadoCarga.Cargando
         viewModelScope.launch {
             codigoDelAgente()
             recargar()
@@ -67,6 +72,8 @@ class AgenteViewModel @JvmOverloads constructor(
     }
 
     fun actualizar() {
+        if (estado == EstadoCarga.Cargando) return
+        if (reportes.isEmpty()) estado = EstadoCarga.Cargando
         viewModelScope.launch { recargar() }
     }
 
@@ -109,7 +116,9 @@ class AgenteViewModel @JvmOverloads constructor(
     private suspend fun recargar() {
         try {
             reportes = repositorio.listarReportes().map { it.aGestion() }
+            estado = EstadoCarga.Listo
         } catch (e: Exception) {
+            if (reportes.isEmpty()) estado = EstadoCarga.Error()
             avisarError(e.message)
         }
     }

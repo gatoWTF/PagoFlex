@@ -18,15 +18,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -35,14 +34,15 @@ import androidx.compose.ui.unit.dp
 import com.example.pagoflex.R
 import com.example.pagoflex.model.Compromiso
 import com.example.pagoflex.model.EstadoCompromiso
+import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.BotonPrincipal
 import com.example.pagoflex.ui.components.BotonSecundario
 import com.example.pagoflex.ui.components.EtiquetaEstado
 import com.example.pagoflex.ui.components.NotaInfo
+import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
 import com.example.pagoflex.utils.FormatoMoneda
-import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,19 +52,22 @@ fun DetalleCompromisoScreen(
     alPagar: (String) -> Unit,
     alReportar: (String) -> Unit,
     modifier: Modifier = Modifier,
-    respuestaSoporte: String? = null
+    respuestaSoporte: String? = null,
+    pagando: Boolean = false,
+    errorPago: String? = null,
+    alVerErrorPago: () -> Unit = {}
 ) {
-
-    var pagando by remember { mutableStateOf(false) }
-    LaunchedEffect(pagando) {
-        if (pagando && compromiso != null) {
-            delay(1100)
-            alPagar(compromiso.folio)
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(errorPago) {
+        errorPago?.let { texto ->
+            snackbarHostState.showSnackbar(AvisoError(texto))
+            alVerErrorPago()
         }
     }
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) { datos -> SnackbarPagoFlex(datos) } },
         topBar = {
             TopAppBar(
                 title = { Text("Detalle del pago") },
@@ -169,7 +172,7 @@ fun DetalleCompromisoScreen(
             if (compromiso.sePuedePagar) {
                 BotonPrincipal(
                     texto = if (pagando) "Procesando…" else "Pagar " + FormatoMoneda.clp(compromiso.totalAPagar),
-                    onClick = { pagando = true },
+                    onClick = { if (!pagando) alPagar(compromiso.folio) },
                     cargando = pagando,
                     icono = R.drawable.ic_pagar,
                     modifier = Modifier.fillMaxWidth()

@@ -14,6 +14,8 @@ import com.example.pagoflex.data.local.dao.EmpresaClienteDao
 import com.example.pagoflex.data.local.dao.ReporteDao
 import com.example.pagoflex.data.local.dao.UsuarioFinalDao
 import com.example.pagoflex.data.local.dao.CuentaDao
+import com.example.pagoflex.data.local.dao.CompromisoGuardadoDao
+import com.example.pagoflex.data.local.entity.CompromisoGuardadoEntity
 import com.example.pagoflex.data.local.entity.AgenteEntity
 import com.example.pagoflex.data.local.entity.ComprobanteEntity
 import com.example.pagoflex.data.local.entity.CompromisoEntity
@@ -35,9 +37,10 @@ import kotlinx.coroutines.launch
         CompromisoEntity::class,
         ComprobanteEntity::class,
         ReporteEntity::class,
-        CuentaEntity::class
+        CuentaEntity::class,
+        CompromisoGuardadoEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -52,6 +55,7 @@ abstract class PagoFlexDatabase : RoomDatabase() {
     abstract fun compromisoDao(): CompromisoDao
     abstract fun comprobanteDao(): ComprobanteDao
     abstract fun reporteDao(): ReporteDao
+    abstract fun compromisoGuardadoDao(): CompromisoGuardadoDao
 
     companion object {
         @Volatile

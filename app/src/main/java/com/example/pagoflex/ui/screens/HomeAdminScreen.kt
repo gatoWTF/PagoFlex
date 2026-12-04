@@ -39,11 +39,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.example.pagoflex.R
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
+import com.example.pagoflex.ui.components.AvisoCarga
 import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.BotonPrincipal
 import com.example.pagoflex.ui.components.BotonSecundario
 import com.example.pagoflex.ui.components.CampoContrasena
 import com.example.pagoflex.ui.components.CampoTexto
+import com.example.pagoflex.ui.components.NotaInfo
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.viewmodel.AdminViewModel
@@ -54,6 +56,7 @@ fun HomeAdminScreen(
     viewModel: AdminViewModel,
     alAbrirPerfil: () -> Unit,
     alCerrarSesion: () -> Unit,
+    alAbrirConfiguracion: () -> Unit = {},
     bienvenida: String? = null,
     alMostrarBienvenida: () -> Unit = {}
 ) {
@@ -81,6 +84,9 @@ fun HomeAdminScreen(
                 actions = {
                     IconButton(onClick = alAbrirPerfil) {
                         Icon(painter = painterResource(R.drawable.ic_perfil), contentDescription = "Mi perfil")
+                    }
+                    IconButton(onClick = alAbrirConfiguracion) {
+                        Icon(painter = painterResource(R.drawable.ic_ajustes), contentDescription = "Configuración")
                     }
                     IconButton(onClick = alCerrarSesion) {
                         Icon(painter = painterResource(R.drawable.ic_cerrar_sesion), contentDescription = "Cerrar sesión")
@@ -114,11 +120,20 @@ fun HomeAdminScreen(
             }
             item {
                 Text(
-                    text = "Cuentas internas (${viewModel.cuentas.size})",
+                    text = if (viewModel.estado.hayDatos) "Cuentas internas (${viewModel.cuentas.size})" else "Cuentas internas",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(top = Dimens.espacioMedio)
                 )
+            }
+            if (viewModel.cuentas.isEmpty()) {
+                item {
+                    if (viewModel.estado.hayDatos) {
+                        NotaInfo(texto = "Aún no hay cuentas de ejecutivos o agentes. Créalas con el botón de arriba.")
+                    } else {
+                        AvisoCarga(estado = viewModel.estado, alReintentar = viewModel::reintentar)
+                    }
+                }
             }
             items(viewModel.cuentas, key = { it.id }) { cuenta ->
                 FilaCuentaInterna(cuenta, viewModel.nombreEmpresa(cuenta.empresaCodigo))

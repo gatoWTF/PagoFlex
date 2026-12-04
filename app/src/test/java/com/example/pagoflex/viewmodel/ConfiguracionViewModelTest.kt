@@ -40,10 +40,23 @@ class ConfiguracionViewModelTest {
     }
 
     @Test
-    fun alAbrir_conUnTemaDesconocido_usaElDelSistema() {
-        every { prefs.getString("modo_tema", any()) } returns "MORADO"
+    fun alAbrir_conUnTemaDesconocidoOElAntiguoSegunElSistema_usaElClaro() {
+        every { prefs.getString("modo_tema", any()) } returns "MORADO" andThen "SISTEMA"
 
-        assertEquals(ModoTema.SISTEMA, ConfiguracionViewModel(app).modoTema)
+        assertFalse(ConfiguracionViewModel(app).temaOscuro)
+        assertEquals(ModoTema.CLARO, ConfiguracionViewModel(app).modoTema)
+    }
+
+    @Test
+    fun interruptorDeTema_alternaEntreClaroYOscuro() {
+        val viewModel = ConfiguracionViewModel(app)
+
+        viewModel.cambiarTemaOscuro(false)
+        assertEquals(ModoTema.CLARO, viewModel.modoTema)
+
+        viewModel.cambiarTemaOscuro(true)
+        assertTrue(viewModel.temaOscuro)
+        verify { editor.putString("modo_tema", "OSCURO") }
     }
 
     @Test

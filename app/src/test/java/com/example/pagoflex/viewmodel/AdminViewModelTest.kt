@@ -4,6 +4,7 @@ import com.example.pagoflex.data.UsuarioRepository
 import com.example.pagoflex.data.local.DatosSemilla
 import com.example.pagoflex.data.local.dao.EmpresaClienteDao
 import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
 import com.example.pagoflex.soporte.ReglaCorrutinas
@@ -162,6 +163,20 @@ class AdminViewModelTest {
 
         assertTrue(viewModel.mensajeEsError)
         assertEquals("Sin conexión", viewModel.mensaje)
+        assertTrue(viewModel.estado is EstadoCarga.Error)
+
+        coEvery { repositorio.listarCuentasInternas(21) } returns listOf(paula)
+        viewModel.reintentar()
+
+        assertEquals(EstadoCarga.Listo, viewModel.estado)
+        assertEquals(listOf(paula), viewModel.cuentas)
+    }
+
+    @Test
+    fun reintentar_sinSesionDeAdministrador_noHaceNada() {
+        viewModel.reintentar()
+
+        assertEquals(EstadoCarga.Listo, viewModel.estado)
     }
 
     @Test

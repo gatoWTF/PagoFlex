@@ -49,6 +49,7 @@ import com.example.pagoflex.model.CompromisoEmpresa
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.model.FiltroEjecutivo
 import com.example.pagoflex.model.MotivoAnulacion
+import com.example.pagoflex.ui.components.AvisoCarga
 import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.BotonPrincipal
 import com.example.pagoflex.ui.components.EtiquetaEstado
@@ -133,11 +134,15 @@ fun HomeEjecutivoScreen(
             verticalArrangement = Arrangement.spacedBy(Dimens.espacioChico)
         ) {
             item {
-                TarjetaCobranza(
-                    tasa = viewModel.tasaCobranza,
-                    recaudado = viewModel.totalRecaudado,
-                    porCobrar = viewModel.totalPorCobrar
-                )
+                if (viewModel.estado.hayDatos) {
+                    TarjetaCobranza(
+                        tasa = viewModel.tasaCobranza,
+                        recaudado = viewModel.totalRecaudado,
+                        porCobrar = viewModel.totalPorCobrar
+                    )
+                } else {
+                    AvisoCarga(estado = viewModel.estado, alReintentar = viewModel::reintentar)
+                }
             }
             item {
                 BotonPrincipal(
@@ -179,7 +184,7 @@ fun HomeEjecutivoScreen(
                     )
                 }
             }
-            if (visibles.isEmpty()) {
+            if (visibles.isEmpty() && viewModel.estado.hayDatos) {
                 item {
                     Text(
                         text = if (buscando) "No hay compromisos de ese cliente en esta categoría."

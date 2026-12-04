@@ -8,7 +8,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,7 +22,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.pagoflex.model.ModoTema
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
 import com.example.pagoflex.ui.navigation.Rutas
@@ -68,12 +66,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val configuracionViewModel: ConfiguracionViewModel = viewModel()
-            val oscuro = when (configuracionViewModel.modoTema) {
-                ModoTema.CLARO -> false
-                ModoTema.OSCURO -> true
-                ModoTema.SISTEMA -> isSystemInDarkTheme()
-            }
-            PagoFlexTheme(darkTheme = oscuro) {
+            PagoFlexTheme(darkTheme = configuracionViewModel.temaOscuro) {
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -220,7 +213,8 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
                 alMostrarBienvenida = sesionViewModel::consumirBienvenida,
-                avisosActivos = configuracionViewModel.avisosActivos
+                avisosActivos = configuracionViewModel.avisosActivos,
+                diasAviso = configuracionViewModel.diasAviso
             )
         }
 
@@ -228,7 +222,6 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             PerfilScreen(
                 sesion = sesionViewModel,
                 alVolver = { navController.popBackStack() },
-                alCambiarContrasena = { navController.navigate(Rutas.CambiarContrasena.ruta) },
                 alEditarPerfil = { navController.navigate(Rutas.EditarPerfil.ruta) },
                 alCuentaEliminada = { irALogin(navController) }
             )
@@ -276,7 +269,9 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
         composable(Rutas.Configuracion.ruta) {
             ConfiguracionScreen(
                 viewModel = configuracionViewModel,
-                alVolver = { navController.popBackStack() }
+                rol = sesionViewModel.rol,
+                alVolver = { navController.popBackStack() },
+                alCambiarContrasena = { navController.navigate(Rutas.CambiarContrasena.ruta) }
             )
         }
 
@@ -290,6 +285,9 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             DetalleCompromisoScreen(
                 compromiso = folio?.let { compromisosViewModel.buscarPorFolio(it) },
                 respuestaSoporte = folio?.let { compromisosViewModel.respuestaDeSoporte(it) },
+                pagando = compromisosViewModel.pagando,
+                errorPago = compromisosViewModel.errorPago,
+                alVerErrorPago = { compromisosViewModel.consumirErrorPago() },
                 alVolver = { navController.popBackStack() },
                 alPagar = { folioPagado ->
                     compromisosViewModel.pagar(folioPagado) { comprobante ->
@@ -366,6 +364,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             HomeAdminScreen(
                 viewModel = adminViewModel,
                 alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
+                alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
                 alMostrarBienvenida = sesionViewModel::consumirBienvenida

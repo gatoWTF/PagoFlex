@@ -3,10 +3,14 @@ package com.example.pagoflex.viewmodel
 import com.example.pagoflex.data.CompromisoRepository
 import com.example.pagoflex.data.local.DatosSemilla
 import com.example.pagoflex.data.local.PagoFlexDatabase
+import com.example.pagoflex.data.local.dao.CompromisoGuardadoDao
 import com.example.pagoflex.data.local.dao.EmpresaClienteDao
+import com.example.pagoflex.data.local.entity.CompromisoGuardadoEntity
 import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
 import com.example.pagoflex.data.remote.PagoResponse
 import com.example.pagoflex.model.Comprobante
+import com.example.pagoflex.model.Compromiso
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.model.EstadoReporte
 import com.example.pagoflex.model.MotivoAnulacion
@@ -25,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.util.Calendar
 
 class CompromisosViewModelTest {
 
@@ -33,6 +38,7 @@ class CompromisosViewModelTest {
 
     private val repositorio = mockk<CompromisoRepository>()
     private val empresaDao = mockk<EmpresaClienteDao>()
+    private val copia = mockk<CompromisoGuardadoDao>(relaxUnitFun = true)
     private val db = mockk<PagoFlexDatabase>()
     private val empresas = MutableStateFlow(DatosSemilla.empresas)
 
@@ -41,7 +47,9 @@ class CompromisosViewModelTest {
     @Before
     fun preparar() {
         every { db.empresaClienteDao() } returns empresaDao
+        every { db.compromisoGuardadoDao() } returns copia
         every { empresaDao.observarTodas() } returns empresas
+        coEvery { copia.listarDelUsuario(any()) } returns emptyList()
         coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } returns listOf(
             DatosDePrueba.compromiso("CP-1", EstadoCompromiso.PENDIENTE, monto = 10000, fecha = "10-01-2027"),
             DatosDePrueba.compromiso("CP-2", EstadoCompromiso.VENCIDO, monto = 5000, recargo = 2000, fecha = "01-11-2026"),
@@ -85,6 +93,18 @@ class CompromisosViewModelTest {
         assertEquals(20000, viewModel.totalPorPagar)
         assertEquals(1, viewModel.cantidadVencidos)
         assertEquals("20-12-2026", viewModel.proximoVencimiento)
+    }
+
+    @Test
+    fun porVencerDentroDe_usaLosDiasDeAnticipacionElegidos() {
+        viewModel.cargarUsuario(RUT_CAMILA)
+        val hoy = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 18) }
+
+        assertEquals(emptyList<String>(), viewModel.porVencerDentroDe(1, hoy).map { it.folio })
+        assertEquals(listOf("CP-3"), viewModel.porVencerDentroDe(3, hoy).map { it.folio })
+        assertEquals(listOf("CP-3"), viewModel.porVencerDentroDe(5, hoy).map { it.folio })
+        val finDeAno = Calendar.getInstance().apply { set(2027, Calendar.JANUARY, 5) }
+        assertEquals(listOf("CP-1"), viewModel.porVencerDentroDe(5, finDeAno).map { it.folio })
     }
 
     @Test
@@ -162,7 +182,62 @@ class CompromisosViewModelTest {
         viewModel.pagar("CP-4") { recibido = it }
 
         assertNull(recibido)
-        assertEquals("Este compromiso no se puede pagar", viewModel.mensaje)
+        assertFalse(viewModel.pagando)
+        assertEquals("Este compromiso no se puede pagar", viewModel.errorPago)
+        coVerify(exactly = 2) { repositorio.listarPorUsuario(RUT_CAMILA) }
+
+        viewModel.consumirErrorPago()
+
+        assertNull(viewModel.errorPago)
+    }
+
+    @Test
+    fun pagar_marcaLaCuotaComoPagadaEnLaCopiaLocal() {
+        coEvery { repositorio.pagar("CP-1") } returns PagoResponse(DatosDePrueba.comprobante("CPR-9", "CP-1"), null)
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        viewModel.pagar("CP-1") {}
+
+        coVerify { copia.actualizarEstado("CP-1", EstadoCompromiso.PAGADO) }
+        assertFalse(viewModel.pagando)
+        assertNull(viewModel.errorPago)
+    }
+
+    @Test
+    fun cargarUsuario_guardaUnaCopiaLocalDeLosCompromisos() {
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals(EstadoCarga.Listo, viewModel.estado)
+        coVerify { copia.borrarDelUsuario(RUT_CAMILA) }
+        coVerify { copia.guardarTodos(match { lista -> lista.size == 5 && lista.all { it.rutUsuario == RUT_CAMILA } }) }
+    }
+
+    @Test
+    fun cargarUsuario_sinConexion_muestraLaUltimaCopiaGuardada() {
+        val guardado = CompromisoGuardadoEntity.desde(
+            Compromiso(
+                folio = "CP-1",
+                empresa = "Crédito Andino",
+                rubro = "Financiera",
+                concepto = "Crédito de consumo",
+                cuotaActual = 3,
+                totalCuotas = 12,
+                monto = 10000,
+                fechaVencimiento = "10-01-2027",
+                estado = EstadoCompromiso.PENDIENTE
+            ),
+            RUT_CAMILA
+        )
+        coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } throws Exception("Sin conexión")
+        coEvery { copia.listarDelUsuario(RUT_CAMILA) } returns listOf(guardado)
+
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals(EstadoCarga.CopiaLocal, viewModel.estado)
+        assertFalse(viewModel.errorCarga)
+        assertTrue(viewModel.resumenDisponible)
+        assertEquals("Crédito Andino", viewModel.buscarPorFolio("CP-1")?.empresa)
+        assertEquals(10000, viewModel.totalPorPagar)
     }
 
     @Test

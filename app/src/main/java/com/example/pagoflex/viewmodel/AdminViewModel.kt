@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.pagoflex.data.UsuarioRepository
 import com.example.pagoflex.data.local.dao.EmpresaClienteDao
 import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
 import com.example.pagoflex.utils.Validaciones
@@ -62,16 +63,28 @@ class AdminViewModel(
     var guardando by mutableStateOf(false)
         private set
 
+    var estado by mutableStateOf<EstadoCarga>(EstadoCarga.Listo)
+        private set
+
     fun cargar(idAdministrador: Long) {
         adminId = idAdministrador
+        estado = EstadoCarga.Cargando
         viewModelScope.launch {
             try {
                 cuentas = repositorio.listarCuentasInternas(idAdministrador)
+                estado = EstadoCarga.Listo
             } catch (e: Exception) {
+                if (cuentas.isEmpty()) estado = EstadoCarga.Error()
                 mensajeEsError = true
                 mensaje = e.message
             }
         }
+    }
+
+    fun reintentar() {
+        val id = adminId ?: return
+        if (estado == EstadoCarga.Cargando) return
+        cargar(id)
     }
 
     fun cargarEmpresas(dao: EmpresaClienteDao) {

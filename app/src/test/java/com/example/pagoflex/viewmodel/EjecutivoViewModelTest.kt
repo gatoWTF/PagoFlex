@@ -6,6 +6,7 @@ import com.example.pagoflex.data.local.DatosSemilla
 import com.example.pagoflex.data.local.PagoFlexDatabase
 import com.example.pagoflex.data.local.dao.EjecutivoDao
 import com.example.pagoflex.data.local.dao.EmpresaClienteDao
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.model.FiltroEjecutivo
 import com.example.pagoflex.model.MotivoAnulacion
@@ -111,9 +112,34 @@ class EjecutivoViewModelTest {
         assertTrue(viewModel.mensajeEsError)
         assertEquals("Sin conexión", viewModel.mensaje)
         assertEquals(0, viewModel.tasaCobranza)
+        assertTrue(viewModel.estado is EstadoCarga.Error)
 
         viewModel.consumirMensaje()
         assertNull(viewModel.mensaje)
+    }
+
+    @Test
+    fun reintentar_despuesDeUnError_cargaLaCobranza() {
+        coEvery { repositorio.listarPorEmpresa("EC-03") } throws Exception("Sin conexión") andThen emptyList()
+        entrarComoClaudia()
+
+        viewModel.reintentar()
+
+        assertEquals(EstadoCarga.Listo, viewModel.estado)
+        assertTrue(viewModel.estado.hayDatos)
+    }
+
+    @Test
+    fun cargarEjecutivo_sinEmpresaEnNingunLado_loExplicaYPermiteReintentar() {
+        viewModel.cargarEjecutivo("11.111.111-1")
+        regla.dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("No se encontró la empresa de tu cuenta. Cierra sesión y vuelve a entrar.", viewModel.estado.aviso)
+
+        viewModel.reintentar()
+        assertEquals(EstadoCarga.Cargando, viewModel.estado)
+        regla.dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.estado is EstadoCarga.Error)
     }
 
     @Test

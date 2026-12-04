@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pagoflex.R
 import com.example.pagoflex.model.Comprobante
+import com.example.pagoflex.model.EstadoCarga
+import com.example.pagoflex.ui.components.AvisoCarga
 import com.example.pagoflex.ui.components.NotaInfo
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.Exito
@@ -87,7 +89,14 @@ fun HistorialScreen(
         ) {
             if (viewModel.comprobantes.isEmpty()) {
                 item {
-                    NotaInfo(texto = "Aún no tienes pagos registrados. Cuando pagues una cuota, su comprobante aparecerá aquí.")
+                    when (viewModel.estado) {
+                        EstadoCarga.Listo -> NotaInfo(texto = "Aún no tienes pagos registrados. Cuando pagues una cuota, su comprobante aparecerá aquí.")
+                        EstadoCarga.Cargando -> AvisoCarga(estado = EstadoCarga.Cargando, alReintentar = {})
+                        else -> AvisoCarga(
+                            estado = EstadoCarga.Error("No se pudo cargar tu historial de pagos. Revisa tu conexión e intenta de nuevo."),
+                            alReintentar = viewModel::reintentar
+                        )
+                    }
                 }
             } else {
                 item {

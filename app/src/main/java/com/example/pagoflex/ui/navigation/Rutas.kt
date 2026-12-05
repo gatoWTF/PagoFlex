@@ -6,6 +6,7 @@ sealed class Rutas(val ruta: String) {
 
     object Login : Rutas("login")
     object Registro : Rutas("registro")
+    object RecuperarContrasena : Rutas("recuperar")
 
     object InicioUsuario : Rutas("usuario/inicio")
     object Perfil : Rutas("usuario/perfil")
@@ -34,12 +35,18 @@ sealed class Rutas(val ruta: String) {
     object HomeEjecutivo : Rutas("ejecutivo/inicio")
     object RegistrarCompromiso : Rutas("ejecutivo/registrar")
 
+    object HomeAdmin : Rutas("admin/inicio")
+
     companion object {
+
+        val sinSesion: Set<String>
+            get() = setOf(Login.ruta, Registro.ruta, RecuperarContrasena.ruta)
 
         fun homeDeRol(rol: RolUsuario): Rutas = when (rol) {
             RolUsuario.USUARIO_FINAL -> InicioUsuario
             RolUsuario.AGENTE -> HomeAgente
             RolUsuario.EJECUTIVO -> HomeEjecutivo
+            RolUsuario.ADMINISTRADOR -> HomeAdmin
         }
     }
 }

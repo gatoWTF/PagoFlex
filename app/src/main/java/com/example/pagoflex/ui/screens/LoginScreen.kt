@@ -45,7 +45,8 @@ fun LoginScreen(
     errorCorreo: String? = null,
     errorContrasena: String? = null,
     errorGeneral: String? = null,
-    cargando: Boolean = false
+    cargando: Boolean = false,
+    onOlvideContrasena: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -87,6 +88,13 @@ fun LoginScreen(
                 onAlternarVisible = onAlternarVisible,
                 error = errorContrasena
             )
+
+            TextButton(
+                onClick = onOlvideContrasena,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(stringResource(R.string.accion_olvide_contrasena))
+            }
 
             if (errorGeneral != null) {
                 Text(

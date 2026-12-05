@@ -43,6 +43,7 @@
     <string name="btn_ingresar">Ingresar</string>
     <string name="btn_crear_cuenta">Crear cuenta</string>
 
+    <string name="accion_olvide_contrasena">¿Olvidaste tu contraseña?</string>
     <string name="pregunta_sin_cuenta">¿No tienes cuenta?</string>
     <string name="accion_crear_cuenta">Crear cuenta</string>
     <string name="pregunta_con_cuenta">¿Ya tienes cuenta?</string>
@@ -50,6 +51,6 @@
 
     <string name="nota_rol_correo">Las cuentas nuevas se crean como usuario final.</string>
     <string name="pie_confianza">Canal oficial de PagoFlex</string>
-    <string name="pie_prototipo">Datos ficticios · prototipo</string>
+
 
 </resources>

@@ -82,9 +82,9 @@ class CompromisoRepository(
     } catch (e: HttpException) {
         throw Exception(mensajeDelServidor(e))
     } catch (e: SocketTimeoutException) {
-        throw Exception("El servidor de compromisos tardó demasiado en responder. Intenta de nuevo en unos segundos")
+        throw SinConexionException("El servidor de compromisos tardó demasiado en responder. Intenta de nuevo en unos segundos")
     } catch (e: IOException) {
-        throw Exception("No se pudo conectar con el servidor de compromisos")
+        throw SinConexionException("No se pudo conectar con el servidor de compromisos")
     }
 
     private fun mensajeDelServidor(e: HttpException): String {
@@ -94,6 +94,10 @@ class CompromisoRepository(
         } catch (ex: Exception) {
             null
         }
-        return if (mensaje.isNullOrBlank()) "Error del servidor (${e.code()})" else mensaje
+        return when {
+            !mensaje.isNullOrBlank() -> mensaje
+            e.code() >= 500 -> "El servicio de compromisos no está disponible en este momento. Intenta de nuevo en unos minutos"
+            else -> "No se pudo completar la operación (código ${e.code()})"
+        }
     }
 }

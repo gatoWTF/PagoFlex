@@ -28,7 +28,6 @@ import com.example.pagoflex.ui.components.CampoContrasena
 import com.example.pagoflex.ui.components.CampoTexto
 import com.example.pagoflex.ui.components.EncabezadoMarca
 import com.example.pagoflex.ui.components.NotaInfo
-import com.example.pagoflex.ui.components.PieConfianza
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
 
@@ -49,6 +48,7 @@ fun RegistroScreen(
     onCrearCuenta: () -> Unit,
     onIrALogin: () -> Unit,
     modifier: Modifier = Modifier,
+    onNombrePerderFoco: (() -> Unit)? = null,
     onRutPerderFoco: (() -> Unit)? = null,
     onCorreoPerderFoco: (() -> Unit)? = null,
     errorNombre: String? = null,
@@ -57,7 +57,9 @@ fun RegistroScreen(
     errorContrasena: String? = null,
     errorConfirmar: String? = null,
     errorGeneral: String? = null,
-    cargando: Boolean = false
+    cargando: Boolean = false,
+    confirmarVisible: Boolean = false,
+    onAlternarConfirmarVisible: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -82,7 +84,8 @@ fun RegistroScreen(
                 onValorCambia = onNombreCambia,
                 etiqueta = stringResource(R.string.label_nombre),
                 icono = R.drawable.ic_perfil,
-                error = errorNombre
+                error = errorNombre,
+                onPerderFoco = onNombrePerderFoco
             )
 
             CampoTexto(
@@ -103,7 +106,6 @@ fun RegistroScreen(
                 tipoTeclado = KeyboardType.Email,
                 onPerderFoco = onCorreoPerderFoco
             )
-
             CampoContrasena(
                 valor = contrasena,
                 onValorCambia = onContrasenaCambia,
@@ -117,8 +119,8 @@ fun RegistroScreen(
                 valor = confirmar,
                 onValorCambia = onConfirmarCambia,
                 etiqueta = stringResource(R.string.label_confirmar),
-                visible = contrasenaVisible,
-                onAlternarVisible = onAlternarVisible,
+                visible = confirmarVisible,
+                onAlternarVisible = onAlternarConfirmarVisible,
                 error = errorConfirmar
             )
 
@@ -155,8 +157,6 @@ fun RegistroScreen(
                 }
             }
 
-            Spacer(Modifier.size(Dimens.espacioMini))
-            PieConfianza(texto = stringResource(R.string.pie_prototipo))
         }
     }
 }

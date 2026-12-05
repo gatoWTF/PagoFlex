@@ -40,9 +40,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.pagoflex.R
 import com.example.pagoflex.model.EstadoReporte
+import com.example.pagoflex.ui.components.AvisoCarga
 import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
+import com.example.pagoflex.ui.theme.Pendiente
+import com.example.pagoflex.ui.theme.PendienteFondo
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.viewmodel.AgenteViewModel
 import com.example.pagoflex.viewmodel.ReporteGestion
@@ -51,7 +55,6 @@ import com.example.pagoflex.viewmodel.ReporteGestion
 @Composable
 fun HomeAgenteScreen(
     viewModel: AgenteViewModel,
-    alAbrirPerfil: () -> Unit,
     alAbrirConfiguracion: () -> Unit,
     alCerrarSesion: () -> Unit,
     bienvenida: String? = null,
@@ -84,9 +87,6 @@ fun HomeAgenteScreen(
             TopAppBar(
                 title = { Text("Reportes") },
                 actions = {
-                    IconButton(onClick = alAbrirPerfil) {
-                        Icon(painterResource(R.drawable.ic_perfil), contentDescription = "Mi perfil")
-                    }
                     IconButton(onClick = alAbrirConfiguracion) {
                         Icon(painterResource(R.drawable.ic_ajustes), contentDescription = "Configuración")
                     }
@@ -127,7 +127,11 @@ fun HomeAgenteScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Bandeja de reportes", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                text = if (viewModel.cantidadAbiertos == 1) "1 abierto" else "${viewModel.cantidadAbiertos} abiertos",
+                                text = when {
+                                    !viewModel.estado.hayDatos -> "Sin datos"
+                                    viewModel.cantidadAbiertos == 1 -> "1 abierto"
+                                    else -> "${viewModel.cantidadAbiertos} abiertos"
+                                },
                                 style = MaterialTheme.typography.headlineMedium
                             )
                         }
@@ -143,12 +147,16 @@ fun HomeAgenteScreen(
 
             if (viewModel.reportes.isEmpty()) {
                 item {
-                    Text(
-                        text = "No hay reportes por ahora.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Dimens.espacioChico)
-                    )
+                    if (viewModel.estado.hayDatos) {
+                        Text(
+                            text = "No hay reportes por ahora.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = Dimens.espacioChico)
+                        )
+                    } else {
+                        AvisoCarga(estado = viewModel.estado, alReintentar = viewModel::actualizar)
+                    }
                 }
             }
 
@@ -231,7 +239,7 @@ private fun FilaReporte(
                 EstadoReporteChip(reporte.estado)
             }
             Text(
-                text = reporte.usuario + " · " + reporte.fecha,
+                text = reporte.usuario + " · " + FormatoFecha.paraMostrar(reporte.fecha),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Dimens.espacioMini)
@@ -286,12 +294,12 @@ private fun FilaReporte(
 private fun EstadoReporteChip(estado: EstadoReporte) {
     val fondo = when (estado) {
         EstadoReporte.ABIERTO -> MaterialTheme.colorScheme.errorContainer
-        EstadoReporte.EN_GESTION -> MaterialTheme.colorScheme.tertiaryContainer
+        EstadoReporte.EN_GESTION -> PendienteFondo
         EstadoReporte.RESUELTO -> MaterialTheme.colorScheme.secondaryContainer
     }
     val texto = when (estado) {
         EstadoReporte.ABIERTO -> MaterialTheme.colorScheme.onErrorContainer
-        EstadoReporte.EN_GESTION -> MaterialTheme.colorScheme.onTertiaryContainer
+        EstadoReporte.EN_GESTION -> Pendiente
         EstadoReporte.RESUELTO -> MaterialTheme.colorScheme.onSecondaryContainer
     }
     Row(

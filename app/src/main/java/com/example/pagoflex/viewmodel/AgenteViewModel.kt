@@ -9,8 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.pagoflex.data.CompromisoRepository
 import com.example.pagoflex.data.local.PagoFlexDatabase
 import com.example.pagoflex.data.remote.ReporteResponse
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoReporte
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class ReporteGestion(
     val numero: String,
@@ -27,10 +30,11 @@ data class ReporteGestion(
     val esMio: Boolean
 )
 
-class AgenteViewModel(app: Application) : AndroidViewModel(app) {
-
-    private val db = PagoFlexDatabase.obtener(app)
-    private val repositorio = CompromisoRepository()
+class AgenteViewModel @JvmOverloads constructor(
+    app: Application,
+    private val db: PagoFlexDatabase = PagoFlexDatabase.obtener(app),
+    private val repositorio: CompromisoRepository = CompromisoRepository()
+) : AndroidViewModel(app) {
 
     private var agenteCodigo: String? = null
     private var rutAgente: String = ""
@@ -42,36 +46,40 @@ class AgenteViewModel(app: Application) : AndroidViewModel(app) {
     var mensajeEsError by mutableStateOf(false)
         private set
 
+    var estado by mutableStateOf<EstadoCarga>(EstadoCarga.Listo)
+        private set
+
     val cantidadAbiertos: Int get() = reportes.count { it.estado == EstadoReporte.ABIERTO }
 
     fun cargarAgente(rut: String) {
         rutAgente = rut
         agenteCodigo = null
         reportes = emptyList()
+        estado = EstadoCarga.Cargando
         viewModelScope.launch {
             codigoDelAgente()
             recargar()
         }
     }
 
-    private suspend fun codigoDelAgente(): String? {
-        if (agenteCodigo == null) {
-            val rutSinFormato = rutAgente.trim().uppercase().replace(".", "").replace("-", "")
-            agenteCodigo = db.agenteDao().buscarPorRut(rutSinFormato)?.codigo
-        }
-        return agenteCodigo
+    private suspend fun codigoDelAgente(): String {
+        agenteCodigo?.let { return it }
+        val rutSinFormato = rutAgente.trim().uppercase().replace(".", "").replace("-", "")
+        withTimeoutOrNull(5000) { db.agenteDao().observarTodos().first { it.isNotEmpty() } }
+        val codigo = db.agenteDao().buscarPorRut(rutSinFormato)?.codigo ?: rutSinFormato
+        agenteCodigo = codigo
+        return codigo
     }
 
     fun actualizar() {
+        if (estado == EstadoCarga.Cargando) return
+        if (reportes.isEmpty()) estado = EstadoCarga.Cargando
         viewModelScope.launch { recargar() }
     }
 
     fun tomar(numero: String) {
         viewModelScope.launch {
-            val codigo = codigoDelAgente() ?: run {
-                avisarError("No se encontró tu ficha de agente")
-                return@launch
-            }
+            val codigo = codigoDelAgente()
             try {
                 repositorio.tomarReporte(numero, codigo)
                 mensaje = "Reporte tomado"
@@ -84,10 +92,7 @@ class AgenteViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resolver(numero: String, respuesta: String) {
         viewModelScope.launch {
-            val codigo = codigoDelAgente() ?: run {
-                avisarError("No se encontró tu ficha de agente")
-                return@launch
-            }
+            val codigo = codigoDelAgente()
             try {
                 repositorio.resolverReporte(numero, codigo, respuesta.trim())
                 mensaje = "Reporte resuelto"
@@ -111,7 +116,9 @@ class AgenteViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun recargar() {
         try {
             reportes = repositorio.listarReportes().map { it.aGestion() }
+            estado = EstadoCarga.Listo
         } catch (e: Exception) {
+            if (reportes.isEmpty()) estado = EstadoCarga.Error()
             avisarError(e.message)
         }
     }

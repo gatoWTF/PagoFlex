@@ -8,13 +8,14 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -23,7 +24,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.pagoflex.model.ModoTema
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
 import com.example.pagoflex.ui.navigation.Rutas
@@ -36,6 +36,11 @@ import com.example.pagoflex.ui.screens.HomeEjecutivoScreen
 import com.example.pagoflex.ui.screens.InicioScreen
 import com.example.pagoflex.ui.screens.LoginScreen
 import com.example.pagoflex.ui.screens.PerfilScreen
+import com.example.pagoflex.ui.screens.HomeAdminScreen
+import com.example.pagoflex.viewmodel.AdminViewModel
+import com.example.pagoflex.data.local.PagoFlexDatabase
+import androidx.compose.ui.platform.LocalContext
+import com.example.pagoflex.ui.screens.RecuperarContrasenaScreen
 import com.example.pagoflex.ui.screens.CambiarContrasenaScreen
 import com.example.pagoflex.ui.screens.RegistrarCompromisoScreen
 import com.example.pagoflex.ui.screens.RegistroScreen
@@ -46,6 +51,8 @@ import com.example.pagoflex.viewmodel.CompromisosViewModel
 import com.example.pagoflex.viewmodel.ConfiguracionViewModel
 import com.example.pagoflex.viewmodel.EjecutivoViewModel
 import com.example.pagoflex.viewmodel.LoginViewModel
+import com.example.pagoflex.viewmodel.RecuperarContrasenaViewModel
+import com.example.pagoflex.viewmodel.RegistrarCompromisoViewModel
 import com.example.pagoflex.viewmodel.RegistroViewModel
 import com.example.pagoflex.viewmodel.SesionViewModel
 import com.example.pagoflex.viewmodel.CambiarContrasenaViewModel
@@ -61,12 +68,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val configuracionViewModel: ConfiguracionViewModel = viewModel()
-            val oscuro = when (configuracionViewModel.modoTema) {
-                ModoTema.CLARO -> false
-                ModoTema.OSCURO -> true
-                ModoTema.SISTEMA -> isSystemInDarkTheme()
-            }
-            PagoFlexTheme(darkTheme = oscuro) {
+            PagoFlexTheme(darkTheme = configuracionViewModel.temaOscuro) {
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -87,12 +89,22 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
     val ejecutivoViewModel: EjecutivoViewModel = viewModel()
     val agenteViewModel: AgenteViewModel = viewModel()
     val sesionViewModel: SesionViewModel = viewModel()
+    val adminViewModel: AdminViewModel = viewModel()
 
     fun cargarDatosDelRol(usuario: Usuario) {
         when (usuario.rol) {
             RolUsuario.USUARIO_FINAL -> compromisosViewModel.cargarUsuario(usuario.rut)
-            RolUsuario.EJECUTIVO -> ejecutivoViewModel.cargarEjecutivo(usuario.rut)
+            RolUsuario.EJECUTIVO -> ejecutivoViewModel.cargarEjecutivo(usuario.rut, usuario.empresaCodigo)
             RolUsuario.AGENTE -> agenteViewModel.cargarAgente(usuario.rut)
+            RolUsuario.ADMINISTRADOR -> adminViewModel.cargar(usuario.id)
+        }
+    }
+
+    val entradaActual by navController.currentBackStackEntryAsState()
+    val rutaActual = entradaActual?.destination?.route
+    LaunchedEffect(rutaActual, sesionViewModel.rol) {
+        if (rutaActual != null && sesionViewModel.rol == null && rutaActual !in Rutas.sinSesion) {
+            irALogin(navController)
         }
     }
 
@@ -141,7 +153,20 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 errorCorreo = loginViewModel.errorCorreo,
                 errorContrasena = loginViewModel.errorContrasena,
                 errorGeneral = loginViewModel.errorGeneral,
-                cargando = loginViewModel.cargando
+                cargando = loginViewModel.cargando,
+                onOlvideContrasena = {
+                    loginViewModel.limpiar()
+                    navController.navigate(Rutas.RecuperarContrasena.ruta)
+                }
+            )
+        }
+
+        composable(Rutas.RecuperarContrasena.ruta) {
+            val recuperarViewModel: RecuperarContrasenaViewModel = viewModel()
+            RecuperarContrasenaScreen(
+                viewModel = recuperarViewModel,
+                alVolver = { navController.popBackStack() },
+                alTerminar = { navController.popBackStack() }
             )
         }
 
@@ -172,6 +197,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 onAlternarVisible = registroViewModel::alternarContrasenaVisible,
                 onCrearCuenta = registroViewModel::crearCuenta,
                 onIrALogin = { navController.popBackStack() },
+                onNombrePerderFoco = registroViewModel::validarNombre,
                 onRutPerderFoco = registroViewModel::validarRut,
                 onCorreoPerderFoco = registroViewModel::validarCorreo,
                 errorNombre = registroViewModel.errorNombre,
@@ -180,7 +206,9 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 errorContrasena = registroViewModel.errorContrasena,
                 errorConfirmar = registroViewModel.errorConfirmar,
                 errorGeneral = registroViewModel.errorGeneral,
-                cargando = registroViewModel.cargando
+                cargando = registroViewModel.cargando,
+                confirmarVisible = registroViewModel.confirmarVisible,
+                onAlternarConfirmarVisible = registroViewModel::alternarConfirmarVisible
             )
         }
 
@@ -190,13 +218,11 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 alAbrirDetalle = { folio ->
                     navController.navigate(Rutas.DetalleCompromiso.crear(folio))
                 },
-                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alAbrirHistorial = { navController.navigate(Rutas.Historial.ruta) },
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
-                alMostrarBienvenida = sesionViewModel::consumirBienvenida,
-                avisosActivos = configuracionViewModel.avisosActivos
+                alMostrarBienvenida = sesionViewModel::consumirBienvenida
             )
         }
 
@@ -204,9 +230,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             PerfilScreen(
                 sesion = sesionViewModel,
                 alVolver = { navController.popBackStack() },
-                alCambiarContrasena = { navController.navigate(Rutas.CambiarContrasena.ruta) },
-                alEditarPerfil = { navController.navigate(Rutas.EditarPerfil.ruta) },
-                alCuentaEliminada = { irALogin(navController) }
+                alEditarPerfil = { navController.navigate(Rutas.EditarPerfil.ruta) }
             )
         }
         composable(Rutas.EditarPerfil.ruta) {
@@ -252,7 +276,12 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
         composable(Rutas.Configuracion.ruta) {
             ConfiguracionScreen(
                 viewModel = configuracionViewModel,
-                alVolver = { navController.popBackStack() }
+                sesion = sesionViewModel,
+                alVolver = { navController.popBackStack() },
+                alEditarPerfil = { navController.navigate(Rutas.Perfil.ruta) },
+                alCambiarContrasena = { navController.navigate(Rutas.CambiarContrasena.ruta) },
+                alCuentaEliminada = { irALogin(navController) },
+                textoAviso = { compromisosViewModel.textoAviso(configuracionViewModel.diasAviso) }
             )
         }
 
@@ -266,6 +295,9 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             DetalleCompromisoScreen(
                 compromiso = folio?.let { compromisosViewModel.buscarPorFolio(it) },
                 respuestaSoporte = folio?.let { compromisosViewModel.respuestaDeSoporte(it) },
+                pagando = compromisosViewModel.pagando,
+                errorPago = compromisosViewModel.errorPago,
+                alVerErrorPago = { compromisosViewModel.consumirErrorPago() },
                 alVolver = { navController.popBackStack() },
                 alPagar = { folioPagado ->
                     compromisosViewModel.pagar(folioPagado) { comprobante ->
@@ -314,7 +346,6 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
         composable(Rutas.HomeAgente.ruta) {
             HomeAgenteScreen(
                 viewModel = agenteViewModel,
-                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
@@ -326,7 +357,20 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             HomeEjecutivoScreen(
                 viewModel = ejecutivoViewModel,
                 alRegistrar = { navController.navigate(Rutas.RegistrarCompromiso.ruta) },
-                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
+                alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
+                alCerrarSesion = { irALogin(navController) },
+                bienvenida = sesionViewModel.bienvenida,
+                alMostrarBienvenida = sesionViewModel::consumirBienvenida
+            )
+        }
+
+        composable(Rutas.HomeAdmin.ruta) {
+            val context = LocalContext.current
+            LaunchedEffect(Unit) {
+                adminViewModel.cargarEmpresas(PagoFlexDatabase.obtener(context).empresaClienteDao())
+            }
+            HomeAdminScreen(
+                viewModel = adminViewModel,
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
@@ -335,6 +379,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
         }
 
         composable(Rutas.RegistrarCompromiso.ruta) {
+            val formularioCompromiso: RegistrarCompromisoViewModel = viewModel()
             val feriadosViewModel: FeriadosViewModel = viewModel()
             LaunchedEffect(Unit) {
                 ejecutivoViewModel.limpiarErrorRegistro()
@@ -342,6 +387,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 feriadosViewModel.cargar(Calendar.getInstance().get(Calendar.YEAR))
             }
             RegistrarCompromisoScreen(
+                formulario = formularioCompromiso,
                 alVolver = { navController.popBackStack() },
                 onRegistrar = { deudor, rut, concepto, totalCuotas, cuotaInicial, montoCuota, fecha ->
                     ejecutivoViewModel.registrarCompromiso(

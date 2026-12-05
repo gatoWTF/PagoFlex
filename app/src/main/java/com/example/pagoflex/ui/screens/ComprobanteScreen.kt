@@ -42,6 +42,7 @@ import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.Exito
 import com.example.pagoflex.ui.theme.ExitoFondo
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -134,7 +135,7 @@ fun ComprobanteScreen(
                     comprobante.cuota?.let { FilaDato("Cuota pagada", it) }
                     HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.espacioChico))
                     FilaDato("Monto pagado", FormatoMoneda.clp(comprobante.monto))
-                    FilaDato("Fecha y hora", comprobante.fechaHora)
+                    FilaDato("Fecha y hora", FormatoFecha.paraMostrar(comprobante.fechaHora))
                     FilaDato("Canal", comprobante.canal)
                     FilaDato("N° comprobante", comprobante.folio)
                 }
@@ -157,7 +158,7 @@ fun ComprobanteScreen(
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Text(
-                                text = "Cuota " + siguiente.cuota + " · vence " + siguiente.fechaVencimiento,
+                                text = "Cuota " + siguiente.cuota + " · vence " + FormatoFecha.paraMostrar(siguiente.fechaVencimiento),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(

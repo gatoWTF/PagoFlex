@@ -7,11 +7,13 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 object FotoPerfil {
 
     private const val LADO_MINIMO = 512
+    private const val CALIDAD_JPG = 85
 
     fun crearUriParaCamara(context: Context): Uri {
         val archivo = File(context.cacheDir, "camara/foto_camara.jpg")
@@ -41,24 +43,10 @@ object FotoPerfil {
         null
     }
 
-    fun guardar(context: Context, rut: String, foto: Bitmap) {
-        archivoDe(context, rut).outputStream().use { foto.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-    }
-
-    fun cargar(context: Context, rut: String): Bitmap? {
-        val archivo = archivoDe(context, rut)
-        return if (archivo.exists()) BitmapFactory.decodeFile(archivo.absolutePath) else null
-    }
-
-    fun borrar(context: Context, rut: String) {
-        archivoDe(context, rut).delete()
-    }
-
-    private fun archivoDe(context: Context, rut: String): File {
-        val carpeta = File(context.filesDir, "fotos")
-        carpeta.mkdirs()
-        val rutClave = rut.trim().uppercase().replace(".", "").replace("-", "")
-        return File(carpeta, "perfil_$rutClave.jpg")
+    fun comoJpg(foto: Bitmap): ByteArray {
+        val salida = ByteArrayOutputStream()
+        foto.compress(Bitmap.CompressFormat.JPEG, CALIDAD_JPG, salida)
+        return salida.toByteArray()
     }
 
     private fun enderezar(imagen: Bitmap, orientacion: Int): Bitmap {

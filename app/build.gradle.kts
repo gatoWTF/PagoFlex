@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    jacoco
 }
 
 android {
@@ -21,6 +22,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
         release {
             optimization {
                 enable = false
@@ -54,10 +58,40 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+tasks.register<JacocoReport>("coberturaLogica") {
+    group = "verification"
+    description = "Cobertura de ViewModel, Repository, modelos y validaciones"
+    dependsOn("testDebugUnitTest")
+    executionData(fileTree(layout.buildDirectory) { include("outputs/unit_test_code_coverage/debugUnitTest/*.exec") })
+    sourceDirectories.from("src/main/java")
+    classDirectories.from(
+        fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
+            include(
+                "com/example/pagoflex/viewmodel/**",
+                "com/example/pagoflex/data/**",
+                "com/example/pagoflex/model/**",
+                "com/example/pagoflex/utils/**"
+            )
+            exclude(
+                "**/data/local/PagoFlexDatabase*",
+                "**/data/local/dao/*_Impl*",
+                "**/utils/FotoPerfil*",
+                "**/utils/Notificaciones*"
+            )
+        }
+    )
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+    }
 }

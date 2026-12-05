@@ -30,10 +30,57 @@ class SesionViewModelTest {
     }
 
     @Test
+    fun iniciales_usaElPrimerNombreYElPrimerApellido() {
+        val sesion = SesionViewModel()
+        Assert.assertEquals("", sesion.iniciales)
+
+        sesion.iniciarSesion(cuentaDePrueba.copy(nombre = "Camila Andrea Rojas Peña"))
+        Assert.assertEquals("CR", sesion.iniciales)
+
+        sesion.iniciarSesion(cuentaDePrueba)
+        Assert.assertEquals("AP", sesion.iniciales)
+
+        sesion.iniciarSesion(cuentaDePrueba.copy(nombre = "  tomás  "))
+        Assert.assertEquals("T", sesion.iniciales)
+    }
+
+    @Test
     fun iniciarSesion_dejaLaFotoEnNull() {
         val sesion = SesionViewModel()
         sesion.iniciarSesion(cuentaDePrueba)
         Assert.assertNull(sesion.fotoPerfil)
+    }
+
+    @Test
+    fun iniciarSesion_conFotoEnElServidor_loRecuerda() {
+        val sesion = SesionViewModel()
+
+        sesion.iniciarSesion(cuentaDePrueba.copy(fotoUrl = "/api/usuarios/fotos/usuario_1.jpg"))
+
+        Assert.assertTrue(sesion.tieneFotoEnServidor)
+    }
+
+    @Test
+    fun cargarFoto_sinFotoEnElServidor_noDescargaNada() {
+        val sesion = SesionViewModel()
+        sesion.iniciarSesion(cuentaDePrueba)
+        var decodifico = false
+
+        sesion.cargarFoto { decodifico = true; null }
+
+        Assert.assertFalse(decodifico)
+        Assert.assertNull(sesion.fotoPerfil)
+    }
+
+    @Test
+    fun cargarFoto_sinSesion_noHaceNada() {
+        val sesion = SesionViewModel()
+        var decodifico = false
+
+        sesion.cargarFoto { decodifico = true; null }
+
+        Assert.assertFalse(decodifico)
+        Assert.assertFalse(sesion.subiendoFoto)
     }
 
     @Test

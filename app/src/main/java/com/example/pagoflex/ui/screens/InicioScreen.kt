@@ -9,18 +9,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,22 +37,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pagoflex.R
 import com.example.pagoflex.ui.components.AvisoError
-import com.example.pagoflex.ui.components.BotonSecundario
+import com.example.pagoflex.ui.components.AvisoCarga
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.ui.components.FilaCompromiso
 import com.example.pagoflex.ui.components.NotaInfo
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.utils.Notificaciones
 import com.example.pagoflex.viewmodel.CompromisosViewModel
@@ -67,13 +63,11 @@ import kotlinx.coroutines.launch
 fun InicioScreen(
     viewModel: CompromisosViewModel,
     alAbrirDetalle: (String) -> Unit,
-    alAbrirPerfil: () -> Unit,
     alAbrirHistorial: () -> Unit,
     alAbrirConfiguracion: () -> Unit,
     alCerrarSesion: () -> Unit,
     bienvenida: String? = null,
     alMostrarBienvenida: () -> Unit = {},
-    avisosActivos: Boolean = true,
     modifier: Modifier = Modifier
 ) {
 
@@ -93,27 +87,13 @@ fun InicioScreen(
 
     LaunchedEffect(bienvenida) {
         if (bienvenida != null) {
-            if (!Notificaciones.tienePermiso(context)) mostrarDialogoPermiso = true
+            if (Notificaciones.debePreguntar(context)) mostrarDialogoPermiso = true
             snackbarHostState.showSnackbar(bienvenida)
             alMostrarBienvenida()
         }
     }
 
     LaunchedEffect(Unit) { Notificaciones.crearCanal(context) }
-
-    fun postearAviso() {
-        val total = FormatoMoneda.clp(viewModel.totalPorPagar)
-        val texto = when {
-            viewModel.cantidadVencidos > 0 ->
-                "Tienes ${viewModel.cantidadVencidos} pagos vencidos. Total por pagar: $total"
-            viewModel.proximoVencimiento != null ->
-                "Tu próximo pago vence el ${viewModel.proximoVencimiento}. Total por pagar: $total"
-            else -> "No tienes pagos pendientes."
-        }
-
-        Notificaciones.mostrarAviso(context, "Aviso de vencimiento", texto)
-        scope.launch { snackbarHostState.showSnackbar("Aviso de vencimiento enviado") }
-    }
 
     val permisoNotif = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -124,31 +104,19 @@ fun InicioScreen(
         }
     }
 
-    fun avisarVencimiento() {
-        if (!avisosActivos) {
-            scope.launch {
-                snackbarHostState.showSnackbar(AvisoError("Tienes los avisos desactivados. Actívalos en Configuración"))
-            }
-            return
-        }
-        if (Notificaciones.tienePermiso(context)) {
-            postearAviso()
-        } else {
-            scope.launch {
-                snackbarHostState.showSnackbar(AvisoError("Notificaciones desactivadas: se te preguntará al iniciar sesión"))
-            }
-        }
-    }
-
     if (mostrarDialogoPermiso) {
         DialogoPermisoNotificaciones(
             alActivar = {
                 mostrarDialogoPermiso = false
+                Notificaciones.marcarPreguntado(context)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permisoNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },
-            alRechazar = { mostrarDialogoPermiso = false }
+            alRechazar = {
+                mostrarDialogoPermiso = false
+                Notificaciones.marcarPreguntado(context)
+            }
         )
     }
 
@@ -159,18 +127,6 @@ fun InicioScreen(
             TopAppBar(
                 title = { Text("PagoFlex") },
                 actions = {
-                    IconButton(onClick = { avisarVencimiento() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_avisos),
-                            contentDescription = "Avisarme el vencimiento"
-                        )
-                    }
-                    IconButton(onClick = alAbrirPerfil) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_perfil),
-                            contentDescription = "Mi perfil"
-                        )
-                    }
                     IconButton(onClick = alAbrirHistorial) {
                         Icon(
                             painter = painterResource(R.drawable.ic_historial),
@@ -208,9 +164,17 @@ fun InicioScreen(
             item {
                 ResumenSituacion(
                     total = viewModel.totalPorPagar,
+                    avisoSinDatos = when {
+                        viewModel.resumenDisponible -> null
+                        viewModel.cargando -> "Cargando…"
+                        else -> "No disponible"
+                    },
                     proximoVencimiento = viewModel.proximoVencimiento,
                     vencidos = viewModel.cantidadVencidos
                 )
+            }
+            if (viewModel.estado == EstadoCarga.CopiaLocal) {
+                item { AvisoCarga(estado = viewModel.estado, alReintentar = viewModel::reintentar) }
             }
             item {
                 Text(
@@ -225,10 +189,10 @@ fun InicioScreen(
                 .sortedBy { it.estado.prioridadLista }
             if (porMostrar.isEmpty()) {
                 item {
-                    when {
-                        viewModel.cargando -> CargandoCompromisos()
-                        viewModel.errorCarga -> ErrorCargaCompromisos(alReintentar = viewModel::reintentar)
-                        else -> NotaInfo(texto = "No tienes compromisos por pagar. Cuando una empresa registre una cuota a tu nombre, aparecerá aquí.")
+                    if (viewModel.estado.hayDatos) {
+                        NotaInfo(texto = "No tienes compromisos por pagar. Cuando una empresa registre una cuota a tu nombre, aparecerá aquí.")
+                    } else {
+                        AvisoCarga(estado = viewModel.estado, alReintentar = viewModel::reintentar)
                     }
                 }
             }
@@ -240,37 +204,6 @@ fun InicioScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun CargandoCompromisos() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = Dimens.espacioGrande),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        Spacer(Modifier.width(Dimens.espacioChico))
-        Text(
-            text = "Cargando tus compromisos…",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun ErrorCargaCompromisos(alReintentar: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.espacioChico)) {
-        NotaInfo(texto = "No se pudieron cargar tus compromisos. Revisa tu conexión e intenta de nuevo.")
-        BotonSecundario(
-            texto = "Reintentar",
-            onClick = alReintentar,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 
@@ -291,6 +224,7 @@ private fun DialogoPermisoNotificaciones(alActivar: () -> Unit, alRechazar: () -
 @Composable
 private fun ResumenSituacion(
     total: Int,
+    avisoSinDatos: String?,
     proximoVencimiento: String?,
     vencidos: Int
 ) {
@@ -305,7 +239,7 @@ private fun ResumenSituacion(
         Column(modifier = Modifier.padding(Dimens.espacioGrande)) {
             Text(text = "Total por pagar", style = MaterialTheme.typography.bodyMedium)
             Text(
-                text = FormatoMoneda.clp(total),
+                text = avisoSinDatos ?: FormatoMoneda.clp(total),
                 style = MaterialTheme.typography.headlineMedium
             )
             Row(
@@ -318,7 +252,8 @@ private fun ResumenSituacion(
                     Text(text = "Próximo vencimiento", style = MaterialTheme.typography.labelMedium)
                     Text(
                         text = when {
-                            proximoVencimiento != null -> proximoVencimiento
+                            avisoSinDatos != null -> avisoSinDatos
+                            proximoVencimiento != null -> FormatoFecha.paraMostrar(proximoVencimiento)
                             vencidos > 0 -> "Paga tus vencidos"
                             else -> "Sin pagos pendientes"
                         },
@@ -327,7 +262,7 @@ private fun ResumenSituacion(
                 }
                 Column {
                     Text(text = "Vencidos", style = MaterialTheme.typography.labelMedium)
-                    Text(text = vencidos.toString(), style = MaterialTheme.typography.titleSmall)
+                    Text(text = if (avisoSinDatos == null) vencidos.toString() else "—", style = MaterialTheme.typography.titleSmall)
                 }
             }
         }

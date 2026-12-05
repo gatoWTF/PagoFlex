@@ -29,9 +29,19 @@ object Notificaciones {
     }
 
     fun tienePermiso(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    fun debePreguntar(context: Context): Boolean =
+        !tienePermiso(context) && !preferencias(context).getBoolean(CLAVE_PREGUNTADO, false)
+
+    fun marcarPreguntado(context: Context) {
+        preferencias(context).edit().putBoolean(CLAVE_PREGUNTADO, true).apply()
+    }
+
+    private fun preferencias(context: Context) =
+        context.getSharedPreferences("pagoflex_prefs", Context.MODE_PRIVATE)
+
+    private const val CLAVE_PREGUNTADO = "permiso_notificaciones_preguntado"
 
     fun mostrarAviso(context: Context, titulo: String, texto: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

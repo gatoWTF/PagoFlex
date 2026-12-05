@@ -39,7 +39,35 @@ data class UsuarioResponse(
     val rolId: Long,
     val rolNombre: String,
     val correoSecundario: String?,
-    val telefono: String?
+    val telefono: String?,
+    val empresaCodigo: String? = null,
+    val foto: String? = null
+)
+
+data class CuentaInternaRequest(
+    val adminId: Long,
+    val nombre: String,
+    val rut: String,
+    val correo: String,
+    val rolId: Long,
+    val empresaCodigo: String?,
+    val contrasena: String
+)
+
+data class RecuperacionRequest(
+    val correo: String
+)
+
+data class RecuperacionResponse(
+    val mensaje: String,
+    val codigo: String?,
+    val minutosDeVigencia: Int
+)
+
+data class ConfirmarRecuperacionRequest(
+    val correo: String,
+    val codigo: String,
+    val nueva: String
 )
 
 data class TitularResponse(
@@ -61,6 +89,8 @@ fun UsuarioResponse.aUsuario(): Usuario {
         correo = correo,
         rol = rol,
         correoSecundario = correoSecundario ?: "",
-        telefono = telefono ?: ""
+        telefono = telefono ?: "",
+        empresaCodigo = empresaCodigo,
+        fotoUrl = foto?.takeIf { it.isNotBlank() }
     )
 }

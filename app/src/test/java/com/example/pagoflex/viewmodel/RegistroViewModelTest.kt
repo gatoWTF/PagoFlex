@@ -35,6 +35,20 @@ class RegistroViewModelTest {
     }
 
     @Test
+    fun validarNombre_alSalirDelCampo_avisaSinEsperarElEnvio() {
+        viewModel.validarNombre()
+        assertNull(viewModel.errorNombre)
+
+        viewModel.cambiarNombre("Ca")
+        viewModel.validarNombre()
+        assertEquals("El nombre es muy corto", viewModel.errorNombre)
+
+        viewModel.cambiarNombre("Camila Rojas")
+        viewModel.validarNombre()
+        assertNull(viewModel.errorNombre)
+    }
+
+    @Test
     fun validar_conRutConDigitoVerificadorMalo_muestraError() {
         viewModel.cambiarRut("15.834.207-0")
         viewModel.validar()
@@ -62,5 +76,13 @@ class RegistroViewModelTest {
         assertNull(viewModel.errorCorreo)
         assertNull(viewModel.errorContrasena)
         assertNull(viewModel.errorConfirmar)
+    }
+
+    @Test
+    fun alternarConfirmarVisible_soloMuestraLaConfirmacion() {
+        viewModel.alternarConfirmarVisible()
+
+        assertTrue(viewModel.confirmarVisible)
+        assertFalse(viewModel.contrasenaVisible)
     }
 }

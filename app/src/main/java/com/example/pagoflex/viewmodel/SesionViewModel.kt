@@ -34,6 +34,17 @@ class SesionViewModel(
 
     var fotoPerfil by mutableStateOf<Bitmap?>(null)
         private set
+    var fotoUrl by mutableStateOf<String?>(null)
+        private set
+    val tieneFotoEnServidor: Boolean get() = fotoUrl != null
+    val iniciales: String
+        get() {
+            val partes = nombre.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val elegidas = if (partes.size >= 4) listOf(partes[0], partes[2]) else partes.take(2)
+            return elegidas.joinToString("") { it.first().uppercaseChar().toString() }
+        }
+    var subiendoFoto by mutableStateOf(false)
+        private set
 
     var errorCorreoSecundario by mutableStateOf<String?>(null)
         private set
@@ -63,17 +74,41 @@ class SesionViewModel(
         this.telefono = usuario.telefono
         this.correoSecundario = usuario.correoSecundario
         this.fotoPerfil = null
+        this.fotoUrl = usuario.fotoUrl
         this.bienvenida = "Ingresaste como ${usuario.rol.etiqueta}"
         limpiarErrores()
     }
 
-    fun cambiarFoto(bitmap: Bitmap) {
-        fotoPerfil = bitmap
-        mensaje = "Foto de perfil actualizada"
+    fun subirFoto(foto: Bitmap, jpg: ByteArray) {
+        val id = idUsuario ?: return
+        if (subiendoFoto) return
+        subiendoFoto = true
+        viewModelScope.launch {
+            try {
+                val actualizado = repositorio.subirFoto(id, jpg)
+                fotoPerfil = foto
+                fotoUrl = actualizado.fotoUrl
+                mensaje = "Foto de perfil guardada en el servidor"
+            } catch (e: Exception) {
+                mensajeEsError = true
+                mensaje = e.message
+            } finally {
+                subiendoFoto = false
+            }
+        }
     }
 
-    fun mostrarFotoGuardada(bitmap: Bitmap) {
-        fotoPerfil = bitmap
+    fun cargarFoto(decodificar: (ByteArray) -> Bitmap?) {
+        val url = fotoUrl ?: return
+        if (fotoPerfil != null) return
+        viewModelScope.launch {
+            try {
+                fotoPerfil = repositorio.descargarFoto(url)?.let(decodificar)
+            } catch (e: Exception) {
+                mensajeEsError = true
+                mensaje = "No se pudo descargar la foto de perfil"
+            }
+        }
     }
 
     fun cambiarCorreoSecundario(nuevo: String) {

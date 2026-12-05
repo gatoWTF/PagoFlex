@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pagoflex.data.CompromisoRepository
+import com.example.pagoflex.data.SinConexionException
 import com.example.pagoflex.data.local.PagoFlexDatabase
+import com.example.pagoflex.data.local.entity.CompromisoGuardadoEntity
 import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
 import com.example.pagoflex.data.remote.ComprobanteResponse
 import com.example.pagoflex.data.remote.CompromisoResponse
@@ -15,16 +17,21 @@ import com.example.pagoflex.data.remote.ReporteResponse
 import com.example.pagoflex.data.remote.textoAnulacion
 import com.example.pagoflex.model.Comprobante
 import com.example.pagoflex.model.Compromiso
+import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.model.EstadoReporte
+import com.example.pagoflex.utils.FormatoFecha
+import com.example.pagoflex.utils.FormatoMoneda
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Calendar
 
-class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
-
-    private val db = PagoFlexDatabase.obtener(app)
-    private val repositorio = CompromisoRepository()
+class CompromisosViewModel @JvmOverloads constructor(
+    app: Application,
+    private val db: PagoFlexDatabase = PagoFlexDatabase.obtener(app),
+    private val repositorio: CompromisoRepository = CompromisoRepository()
+) : AndroidViewModel(app) {
 
     private var rutUsuario: String? = null
 
@@ -36,10 +43,16 @@ class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
 
     private var reportes by mutableStateOf<List<ReporteResponse>>(emptyList())
 
-    var cargando by mutableStateOf(false)
+    var estado by mutableStateOf<EstadoCarga>(EstadoCarga.Listo)
         private set
 
-    var errorCarga by mutableStateOf(false)
+    val cargando: Boolean get() = estado == EstadoCarga.Cargando
+
+    val errorCarga: Boolean get() = estado is EstadoCarga.Error
+
+    var pagando by mutableStateOf(false)
+        private set
+    var errorPago by mutableStateOf<String?>(null)
         private set
 
     var mensaje by mutableStateOf<String?>(null)
@@ -49,48 +62,63 @@ class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
 
     private var empresas: Map<String, EmpresaClienteEntity> = emptyMap()
 
+    private var compromisosRecibidos: List<CompromisoResponse> = emptyList()
+
+    private var pagosRecibidos: List<ComprobanteResponse> = emptyList()
+
+    private var esperandoEmpresas = false
+
     private var ultimoComprobante: Comprobante? = null
 
     fun cargarUsuario(rut: String) {
         rutUsuario = rut
+        compromisosRecibidos = emptyList()
+        pagosRecibidos = emptyList()
         compromisos = emptyList()
         comprobantes = emptyList()
         reportes = emptyList()
-        errorCarga = false
         cargarDeNuevo()
     }
 
     fun reintentar() {
-        if (cargando) return
+        if (cargando || rutUsuario == null) return
         cargarDeNuevo()
     }
 
     private fun cargarDeNuevo() {
-        cargando = true
-        viewModelScope.launch {
-            recargar()
-            cargando = false
-        }
+        estado = EstadoCarga.Cargando
+        viewModelScope.launch { recargar() }
     }
 
     private suspend fun recargar() {
         val rut = rutUsuario ?: return
         try {
             cargarEmpresas()
-            val lista = repositorio.listarPorUsuario(rut)
-            val pagos = repositorio.listarComprobantes(rut)
-            compromisos = lista.map { it.aModelo() }
-            val compromisoPorFolio = compromisos.associateBy { it.folio }
-            comprobantes = pagos
-                .map { it.aModelo(compromisoPorFolio) }
-                .sortedByDescending { ordenFechaHora(it.fechaHora) }
+            compromisosRecibidos = repositorio.listarPorUsuario(rut)
+            pagosRecibidos = repositorio.listarComprobantes(rut)
+            armarListas()
             reportes = runCatching { repositorio.listarReportesDe(rut) }.getOrDefault(reportes)
-            errorCarga = false
+            guardarCopiaLocal(rut)
+            estado = EstadoCarga.Listo
+            if (empresas.isEmpty()) esperarEmpresas()
         } catch (e: Exception) {
-            errorCarga = true
+            if (compromisos.isEmpty()) compromisos = leerCopiaLocal(rut)
+            estado = if (compromisos.isEmpty()) EstadoCarga.Error() else EstadoCarga.CopiaLocal
             avisarError(e.message)
         }
     }
+
+    private suspend fun guardarCopiaLocal(rut: String) {
+        runCatching {
+            val copia = db.compromisoGuardadoDao()
+            copia.borrarDelUsuario(rut)
+            copia.guardarTodos(compromisos.map { CompromisoGuardadoEntity.desde(it, rut) })
+        }
+    }
+
+    private suspend fun leerCopiaLocal(rut: String): List<Compromiso> =
+        runCatching { db.compromisoGuardadoDao().listarDelUsuario(rut).map { it.aModelo() } }
+            .getOrDefault(emptyList())
 
     private suspend fun cargarEmpresas() {
         if (empresas.isNotEmpty()) return
@@ -98,6 +126,32 @@ class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
             db.empresaClienteDao().observarTodas().first { it.isNotEmpty() }
         } ?: emptyList()
         empresas = lista.associateBy { it.codigo }
+    }
+
+    private fun armarListas() {
+        compromisos = compromisosRecibidos.map { it.aModelo() }
+        val compromisoPorFolio = compromisos.associateBy { it.folio }
+        comprobantes = pagosRecibidos
+            .map { it.aModelo(compromisoPorFolio) }
+            .sortedByDescending { ordenFechaHora(it.fechaHora) }
+    }
+
+    private fun esperarEmpresas() {
+        if (esperandoEmpresas) return
+        esperandoEmpresas = true
+        viewModelScope.launch {
+            try {
+                val lista = db.empresaClienteDao().observarTodas().first { it.isNotEmpty() }
+                empresas = lista.associateBy { it.codigo }
+                val rut = rutUsuario
+                if (rut != null && compromisosRecibidos.isNotEmpty()) {
+                    armarListas()
+                    guardarCopiaLocal(rut)
+                }
+            } finally {
+                esperandoEmpresas = false
+            }
+        }
     }
 
     fun consumirMensaje() {
@@ -109,6 +163,9 @@ class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
         mensajeEsError = true
         mensaje = texto
     }
+
+    val resumenDisponible: Boolean
+        get() = compromisos.isNotEmpty() || estado.hayDatos
 
     val porPagar: List<Compromiso>
         get() = compromisos.filter { it.estaPorPagar }
@@ -123,6 +180,36 @@ class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
         get() = compromisos
             .filter { it.estado == EstadoCompromiso.PENDIENTE }
             .minByOrNull { aOrden(it.fechaVencimiento) }?.fechaVencimiento
+
+    fun porVencerDentroDe(dias: Int, hoy: Calendar = Calendar.getInstance()): List<Compromiso> {
+        val desde = aOrden(hoy)
+        val limite = (hoy.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, dias) }
+        val hasta = aOrden(limite)
+        return compromisos.filter {
+            it.estado == EstadoCompromiso.PENDIENTE && aOrden(it.fechaVencimiento) in desde..hasta
+        }
+    }
+
+    fun textoAviso(dias: Int, hoy: Calendar = Calendar.getInstance()): String? {
+        if (!resumenDisponible) return null
+        val total = FormatoMoneda.clp(totalPorPagar)
+        val porVencer = porVencerDentroDe(dias, hoy)
+        val plazo = if (dias == 1) "hoy o mañana" else "en los próximos $dias días"
+        val proximo = proximoVencimiento
+        return when {
+            cantidadVencidos == 1 ->
+                "Tienes 1 pago vencido. Total por pagar: $total"
+            cantidadVencidos > 1 ->
+                "Tienes $cantidadVencidos pagos vencidos. Total por pagar: $total"
+            porVencer.size == 1 ->
+                "1 pago vence $plazo: ${FormatoMoneda.clp(porVencer.first().totalAPagar)}. Total por pagar: $total"
+            porVencer.size > 1 ->
+                "${porVencer.size} pagos vencen $plazo. Total por pagar: $total"
+            proximo != null ->
+                "Tu próximo pago vence el ${FormatoFecha.paraMostrar(proximo)}. Total por pagar: $total"
+            else -> "No tienes pagos pendientes."
+        }
+    }
 
     val porcentajeCumplimiento: Int
         get() = if (comprobantes.isEmpty()) 100
@@ -142,19 +229,32 @@ class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
             ?.respuesta
 
     fun pagar(folio: String, alTerminar: (Comprobante) -> Unit) {
+        if (pagando) return
+        pagando = true
+        errorPago = null
         viewModelScope.launch {
             try {
                 val respuesta = repositorio.pagar(folio)
+                runCatching { db.compromisoGuardadoDao().actualizarEstado(folio, EstadoCompromiso.PAGADO) }
                 recargar()
                 val comprobante = respuesta.comprobante
                     .aModelo(compromisos.associateBy { it.folio })
                     .copy(siguienteCuota = respuesta.siguienteCuota?.aModelo())
                 ultimoComprobante = comprobante
                 alTerminar(comprobante)
+            } catch (e: SinConexionException) {
+                errorPago = e.message
             } catch (e: Exception) {
-                avisarError(e.message)
+                errorPago = e.message ?: "No se pudo procesar el pago. Intenta de nuevo."
+                recargar()
+            } finally {
+                pagando = false
             }
         }
+    }
+
+    fun consumirErrorPago() {
+        errorPago = null
     }
 
     fun reportarProblema(folio: String, motivo: String, comentario: String) {
@@ -210,6 +310,9 @@ class CompromisosViewModel(app: Application) : AndroidViewModel(app) {
         if (partes.size != 3) return 0
         return partes[2].toInt() * 10000 + partes[1].toInt() * 100 + partes[0].toInt()
     }
+
+    private fun aOrden(fecha: Calendar): Int =
+        fecha.get(Calendar.YEAR) * 10000 + (fecha.get(Calendar.MONTH) + 1) * 100 + fecha.get(Calendar.DAY_OF_MONTH)
 
     private fun ordenFechaHora(fechaHora: String): String {
         val partes = fechaHora.trim().split(" ")

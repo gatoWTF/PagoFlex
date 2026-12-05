@@ -12,13 +12,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -35,14 +39,16 @@ import androidx.compose.ui.unit.dp
 import com.example.pagoflex.R
 import com.example.pagoflex.model.Compromiso
 import com.example.pagoflex.model.EstadoCompromiso
+import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.BotonPrincipal
 import com.example.pagoflex.ui.components.BotonSecundario
 import com.example.pagoflex.ui.components.EtiquetaEstado
 import com.example.pagoflex.ui.components.NotaInfo
+import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
-import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,19 +58,23 @@ fun DetalleCompromisoScreen(
     alPagar: (String) -> Unit,
     alReportar: (String) -> Unit,
     modifier: Modifier = Modifier,
-    respuestaSoporte: String? = null
+    respuestaSoporte: String? = null,
+    pagando: Boolean = false,
+    errorPago: String? = null,
+    alVerErrorPago: () -> Unit = {}
 ) {
-
-    var pagando by remember { mutableStateOf(false) }
-    LaunchedEffect(pagando) {
-        if (pagando && compromiso != null) {
-            delay(1100)
-            alPagar(compromiso.folio)
+    val snackbarHostState = remember { SnackbarHostState() }
+    var confirmarPago by remember { mutableStateOf(false) }
+    LaunchedEffect(errorPago) {
+        errorPago?.let { texto ->
+            snackbarHostState.showSnackbar(AvisoError(texto))
+            alVerErrorPago()
         }
     }
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) { datos -> SnackbarPagoFlex(datos) } },
         topBar = {
             TopAppBar(
                 title = { Text("Detalle del pago") },
@@ -142,7 +152,7 @@ fun DetalleCompromisoScreen(
             }
             FilaDato(etiquetaTotal, FormatoMoneda.clp(compromiso.totalAPagar))
             HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.espacioChico))
-            FilaDato("Vence", compromiso.fechaVencimiento)
+            FilaDato("Vence", FormatoFecha.paraMostrar(compromiso.fechaVencimiento))
             FilaDato("Cuota", compromiso.cuota)
             if (compromiso.estaPorPagar) {
                 FilaDato("Cuotas por pagar", compromiso.cuotasPorPagar.toString())
@@ -169,7 +179,7 @@ fun DetalleCompromisoScreen(
             if (compromiso.sePuedePagar) {
                 BotonPrincipal(
                     texto = if (pagando) "Procesando…" else "Pagar " + FormatoMoneda.clp(compromiso.totalAPagar),
-                    onClick = { pagando = true },
+                    onClick = { if (!pagando) confirmarPago = true },
                     cargando = pagando,
                     icono = R.drawable.ic_pagar,
                     modifier = Modifier.fillMaxWidth()
@@ -185,6 +195,38 @@ fun DetalleCompromisoScreen(
             }
         }
     }
+
+    if (confirmarPago && compromiso != null) {
+        DialogoConfirmarPago(
+            compromiso = compromiso,
+            alConfirmar = {
+                confirmarPago = false
+                alPagar(compromiso.folio)
+            },
+            alCancelar = { confirmarPago = false }
+        )
+    }
+}
+
+@Composable
+private fun DialogoConfirmarPago(
+    compromiso: Compromiso,
+    alConfirmar: () -> Unit,
+    alCancelar: () -> Unit
+) {
+    val detalle = "\"" + compromiso.concepto + "\" de " + compromiso.empresa + ", cuota " + compromiso.cuota + "."
+    val recargo = if (compromiso.recargo > 0) " Incluye " + FormatoMoneda.clp(compromiso.recargo) + " de recargo." else ""
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        title = { Text("¿Pagar " + FormatoMoneda.clp(compromiso.totalAPagar) + "?") },
+        text = { Text(detalle + recargo) },
+        confirmButton = {
+            TextButton(onClick = alConfirmar) { Text("Pagar") }
+        },
+        dismissButton = {
+            TextButton(onClick = alCancelar) { Text("Cancelar") }
+        }
+    )
 }
 
 @Composable

@@ -21,9 +21,15 @@ class ConfiguracionViewModel(app: Application) : AndroidViewModel(app) {
     var diasAviso by mutableIntStateOf(prefs.getInt(CLAVE_DIAS, 3))
         private set
 
+    val temaOscuro: Boolean get() = modoTema == ModoTema.OSCURO
+
     fun cambiarModoTema(modo: ModoTema) {
         modoTema = modo
         prefs.edit().putString(CLAVE_TEMA, modo.name).apply()
+    }
+
+    fun cambiarTemaOscuro(activo: Boolean) {
+        cambiarModoTema(if (activo) ModoTema.OSCURO else ModoTema.CLARO)
     }
 
     fun cambiarAvisos(activo: Boolean) {
@@ -31,14 +37,17 @@ class ConfiguracionViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean(CLAVE_AVISOS, activo).apply()
     }
 
+    fun avisosDisponibles(permisoNotificaciones: Boolean): Boolean =
+        permisoNotificaciones && avisosActivos
+
     fun cambiarDiasAviso(dias: Int) {
         diasAviso = dias
         prefs.edit().putInt(CLAVE_DIAS, dias).apply()
     }
 
     private fun leerModoTema(): ModoTema {
-        val guardado = prefs.getString(CLAVE_TEMA, ModoTema.SISTEMA.name)
-        return runCatching { ModoTema.valueOf(guardado!!) }.getOrDefault(ModoTema.SISTEMA)
+        val guardado = prefs.getString(CLAVE_TEMA, ModoTema.CLARO.name)
+        return runCatching { ModoTema.valueOf(guardado!!) }.getOrDefault(ModoTema.CLARO)
     }
 
     companion object {

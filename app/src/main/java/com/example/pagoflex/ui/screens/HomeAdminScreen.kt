@@ -54,7 +54,6 @@ import com.example.pagoflex.viewmodel.AdminViewModel
 @Composable
 fun HomeAdminScreen(
     viewModel: AdminViewModel,
-    alAbrirPerfil: () -> Unit,
     alCerrarSesion: () -> Unit,
     alAbrirConfiguracion: () -> Unit = {},
     bienvenida: String? = null,
@@ -82,9 +81,6 @@ fun HomeAdminScreen(
             TopAppBar(
                 title = { Text("Administración PagoFlex") },
                 actions = {
-                    IconButton(onClick = alAbrirPerfil) {
-                        Icon(painter = painterResource(R.drawable.ic_perfil), contentDescription = "Mi perfil")
-                    }
                     IconButton(onClick = alAbrirConfiguracion) {
                         Icon(painter = painterResource(R.drawable.ic_ajustes), contentDescription = "Configuración")
                     }

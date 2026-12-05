@@ -37,6 +37,12 @@ class SesionViewModel(
     var fotoUrl by mutableStateOf<String?>(null)
         private set
     val tieneFotoEnServidor: Boolean get() = fotoUrl != null
+    val iniciales: String
+        get() {
+            val partes = nombre.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val elegidas = if (partes.size >= 4) listOf(partes[0], partes[2]) else partes.take(2)
+            return elegidas.joinToString("") { it.first().uppercaseChar().toString() }
+        }
     var subiendoFoto by mutableStateOf(false)
         private set
 

@@ -19,6 +19,7 @@ import com.example.pagoflex.model.Compromiso
 import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.model.EstadoReporte
+import com.example.pagoflex.utils.FormatoMoneda
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -153,6 +154,26 @@ class CompromisosViewModel @JvmOverloads constructor(
         val hasta = aOrden(limite)
         return compromisos.filter {
             it.estado == EstadoCompromiso.PENDIENTE && aOrden(it.fechaVencimiento) in desde..hasta
+        }
+    }
+
+    fun textoAviso(dias: Int, hoy: Calendar = Calendar.getInstance()): String? {
+        if (!resumenDisponible) return null
+        val total = FormatoMoneda.clp(totalPorPagar)
+        val porVencer = porVencerDentroDe(dias, hoy)
+        val plazo = if (dias == 1) "hoy o mañana" else "en los próximos $dias días"
+        return when {
+            cantidadVencidos == 1 ->
+                "Tienes 1 pago vencido. Total por pagar: $total"
+            cantidadVencidos > 1 ->
+                "Tienes $cantidadVencidos pagos vencidos. Total por pagar: $total"
+            porVencer.size == 1 ->
+                "1 pago vence $plazo: ${FormatoMoneda.clp(porVencer.first().totalAPagar)}. Total por pagar: $total"
+            porVencer.size > 1 ->
+                "${porVencer.size} pagos vencen $plazo. Total por pagar: $total"
+            proximoVencimiento != null ->
+                "Tu próximo pago vence el $proximoVencimiento. Total por pagar: $total"
+            else -> "No tienes pagos pendientes."
         }
     }
 

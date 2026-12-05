@@ -264,6 +264,56 @@ class CompromisosViewModelTest {
     }
 
     @Test
+    fun textoAviso_sinDatosNoArmaAviso() {
+        coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } throws Exception("Sin conexión")
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertNull(viewModel.textoAviso(3))
+    }
+
+    @Test
+    fun textoAviso_conVencidosLosPonePrimero() {
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals("Tienes 1 pago vencido. Total por pagar: \$20.000", viewModel.textoAviso(3))
+    }
+
+    @Test
+    fun textoAviso_segunLosDiasDeAnticipacion() {
+        coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } returns listOf(
+            DatosDePrueba.compromiso("CP-1", EstadoCompromiso.PENDIENTE, monto = 10000, fecha = "10-01-2027"),
+            DatosDePrueba.compromiso("CP-3", EstadoCompromiso.PENDIENTE, monto = 3000, fecha = "20-12-2026"),
+            DatosDePrueba.compromiso("CP-6", EstadoCompromiso.PENDIENTE, monto = 1000, fecha = "19-12-2026")
+        )
+        viewModel.cargarUsuario(RUT_CAMILA)
+        val hoy = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 18) }
+        val inicioDeMes = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 1) }
+
+        assertEquals(
+            "1 pago vence hoy o mañana: \$1.000. Total por pagar: \$14.000",
+            viewModel.textoAviso(1, hoy)
+        )
+        assertEquals(
+            "2 pagos vencen en los próximos 3 días. Total por pagar: \$14.000",
+            viewModel.textoAviso(3, hoy)
+        )
+        assertEquals(
+            "Tu próximo pago vence el 19-12-2026. Total por pagar: \$14.000",
+            viewModel.textoAviso(1, inicioDeMes)
+        )
+    }
+
+    @Test
+    fun textoAviso_sinPendientesLoDice() {
+        coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } returns listOf(
+            DatosDePrueba.compromiso("CP-4", EstadoCompromiso.PAGADO, cuota = 12, total = 12)
+        )
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals("No tienes pagos pendientes.", viewModel.textoAviso(3))
+    }
+
+    @Test
     fun respuestaDeSoporte_muestraLaDelUltimoReporteResuelto() {
         viewModel.cargarUsuario(RUT_CAMILA)
 

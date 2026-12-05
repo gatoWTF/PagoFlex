@@ -66,7 +66,6 @@ import com.example.pagoflex.viewmodel.EjecutivoViewModel
 fun HomeEjecutivoScreen(
     viewModel: EjecutivoViewModel,
     alRegistrar: () -> Unit,
-    alAbrirPerfil: () -> Unit,
     alAbrirConfiguracion: () -> Unit,
     alCerrarSesion: () -> Unit,
     bienvenida: String? = null,
@@ -99,12 +98,6 @@ fun HomeEjecutivoScreen(
             TopAppBar(
                 title = { Text(viewModel.empresa) },
                 actions = {
-                    IconButton(onClick = alAbrirPerfil) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_perfil),
-                            contentDescription = "Mi perfil"
-                        )
-                    }
                     IconButton(onClick = alAbrirConfiguracion) {
                         Icon(
                             painter = painterResource(R.drawable.ic_ajustes),

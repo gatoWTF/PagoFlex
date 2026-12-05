@@ -30,6 +30,21 @@ class SesionViewModelTest {
     }
 
     @Test
+    fun iniciales_usaElPrimerNombreYElPrimerApellido() {
+        val sesion = SesionViewModel()
+        Assert.assertEquals("", sesion.iniciales)
+
+        sesion.iniciarSesion(cuentaDePrueba.copy(nombre = "Camila Andrea Rojas Peña"))
+        Assert.assertEquals("CR", sesion.iniciales)
+
+        sesion.iniciarSesion(cuentaDePrueba)
+        Assert.assertEquals("AP", sesion.iniciales)
+
+        sesion.iniciarSesion(cuentaDePrueba.copy(nombre = "  tomás  "))
+        Assert.assertEquals("T", sesion.iniciales)
+    }
+
+    @Test
     fun iniciarSesion_dejaLaFotoEnNull() {
         val sesion = SesionViewModel()
         sesion.iniciarSesion(cuentaDePrueba)

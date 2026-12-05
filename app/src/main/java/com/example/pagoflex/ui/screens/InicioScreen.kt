@@ -62,14 +62,11 @@ import kotlinx.coroutines.launch
 fun InicioScreen(
     viewModel: CompromisosViewModel,
     alAbrirDetalle: (String) -> Unit,
-    alAbrirPerfil: () -> Unit,
     alAbrirHistorial: () -> Unit,
     alAbrirConfiguracion: () -> Unit,
     alCerrarSesion: () -> Unit,
     bienvenida: String? = null,
     alMostrarBienvenida: () -> Unit = {},
-    avisosActivos: Boolean = true,
-    diasAviso: Int = 3,
     modifier: Modifier = Modifier
 ) {
 
@@ -97,54 +94,12 @@ fun InicioScreen(
 
     LaunchedEffect(Unit) { Notificaciones.crearCanal(context) }
 
-    fun postearAviso() {
-        val total = FormatoMoneda.clp(viewModel.totalPorPagar)
-        val porVencer = viewModel.porVencerDentroDe(diasAviso)
-        val plazo = if (diasAviso == 1) "hoy o mañana" else "en los próximos $diasAviso días"
-        val texto = when {
-            viewModel.cantidadVencidos > 0 ->
-                "Tienes ${viewModel.cantidadVencidos} pagos vencidos. Total por pagar: $total"
-            porVencer.size == 1 ->
-                "1 pago vence $plazo: ${FormatoMoneda.clp(porVencer.first().totalAPagar)}. Total por pagar: $total"
-            porVencer.size > 1 ->
-                "${porVencer.size} pagos vencen $plazo. Total por pagar: $total"
-            viewModel.proximoVencimiento != null ->
-                "Tu próximo pago vence el ${viewModel.proximoVencimiento}. Total por pagar: $total"
-            else -> "No tienes pagos pendientes."
-        }
-
-        Notificaciones.mostrarAviso(context, "Aviso de vencimiento", texto)
-        scope.launch { snackbarHostState.showSnackbar("Aviso de vencimiento enviado") }
-    }
-
     val permisoNotif = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { concedido ->
         scope.launch {
             if (concedido) snackbarHostState.showSnackbar("Notificaciones activadas")
             else snackbarHostState.showSnackbar(AvisoError("No recibirás avisos de vencimiento"))
-        }
-    }
-
-    fun avisarVencimiento() {
-        if (!viewModel.resumenDisponible) {
-            scope.launch {
-                snackbarHostState.showSnackbar(AvisoError("Todavía no se cargan tus compromisos. Intenta de nuevo"))
-            }
-            return
-        }
-        if (!avisosActivos) {
-            scope.launch {
-                snackbarHostState.showSnackbar(AvisoError("Tienes los avisos desactivados. Actívalos en Configuración"))
-            }
-            return
-        }
-        if (Notificaciones.tienePermiso(context)) {
-            postearAviso()
-        } else {
-            scope.launch {
-                snackbarHostState.showSnackbar(AvisoError("Notificaciones desactivadas: se te preguntará al iniciar sesión"))
-            }
         }
     }
 
@@ -167,18 +122,6 @@ fun InicioScreen(
             TopAppBar(
                 title = { Text("PagoFlex") },
                 actions = {
-                    IconButton(onClick = { avisarVencimiento() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_avisos),
-                            contentDescription = "Avisarme el vencimiento"
-                        )
-                    }
-                    IconButton(onClick = alAbrirPerfil) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_perfil),
-                            contentDescription = "Mi perfil"
-                        )
-                    }
                     IconButton(onClick = alAbrirHistorial) {
                         Icon(
                             painter = painterResource(R.drawable.ic_historial),

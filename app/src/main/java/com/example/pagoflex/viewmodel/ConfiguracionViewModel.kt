@@ -37,6 +37,9 @@ class ConfiguracionViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean(CLAVE_AVISOS, activo).apply()
     }
 
+    fun avisosDisponibles(permisoNotificaciones: Boolean): Boolean =
+        permisoNotificaciones && avisosActivos
+
     fun cambiarDiasAviso(dias: Int) {
         diasAviso = dias
         prefs.edit().putInt(CLAVE_DIAS, dias).apply()

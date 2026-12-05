@@ -52,7 +52,6 @@ import com.example.pagoflex.viewmodel.ReporteGestion
 @Composable
 fun HomeAgenteScreen(
     viewModel: AgenteViewModel,
-    alAbrirPerfil: () -> Unit,
     alAbrirConfiguracion: () -> Unit,
     alCerrarSesion: () -> Unit,
     bienvenida: String? = null,
@@ -85,9 +84,6 @@ fun HomeAgenteScreen(
             TopAppBar(
                 title = { Text("Reportes") },
                 actions = {
-                    IconButton(onClick = alAbrirPerfil) {
-                        Icon(painterResource(R.drawable.ic_perfil), contentDescription = "Mi perfil")
-                    }
                     IconButton(onClick = alAbrirConfiguracion) {
                         Icon(painterResource(R.drawable.ic_ajustes), contentDescription = "Configuración")
                     }

@@ -39,6 +39,9 @@ sealed class Rutas(val ruta: String) {
 
     companion object {
 
+        val sinSesion: Set<String>
+            get() = setOf(Login.ruta, Registro.ruta, RecuperarContrasena.ruta)
+
         fun homeDeRol(rol: RolUsuario): Rutas = when (rol) {
             RolUsuario.USUARIO_FINAL -> InicioUsuario
             RolUsuario.AGENTE -> HomeAgente

@@ -14,6 +14,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -95,6 +97,14 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             RolUsuario.EJECUTIVO -> ejecutivoViewModel.cargarEjecutivo(usuario.rut, usuario.empresaCodigo)
             RolUsuario.AGENTE -> agenteViewModel.cargarAgente(usuario.rut)
             RolUsuario.ADMINISTRADOR -> adminViewModel.cargar(usuario.id)
+        }
+    }
+
+    val entradaActual by navController.currentBackStackEntryAsState()
+    val rutaActual = entradaActual?.destination?.route
+    LaunchedEffect(rutaActual, sesionViewModel.rol) {
+        if (rutaActual != null && sesionViewModel.rol == null && rutaActual !in Rutas.sinSesion) {
+            irALogin(navController)
         }
     }
 
@@ -207,14 +217,11 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 alAbrirDetalle = { folio ->
                     navController.navigate(Rutas.DetalleCompromiso.crear(folio))
                 },
-                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alAbrirHistorial = { navController.navigate(Rutas.Historial.ruta) },
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
-                alMostrarBienvenida = sesionViewModel::consumirBienvenida,
-                avisosActivos = configuracionViewModel.avisosActivos,
-                diasAviso = configuracionViewModel.diasAviso
+                alMostrarBienvenida = sesionViewModel::consumirBienvenida
             )
         }
 
@@ -222,8 +229,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             PerfilScreen(
                 sesion = sesionViewModel,
                 alVolver = { navController.popBackStack() },
-                alEditarPerfil = { navController.navigate(Rutas.EditarPerfil.ruta) },
-                alCuentaEliminada = { irALogin(navController) }
+                alEditarPerfil = { navController.navigate(Rutas.EditarPerfil.ruta) }
             )
         }
         composable(Rutas.EditarPerfil.ruta) {
@@ -269,9 +275,12 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
         composable(Rutas.Configuracion.ruta) {
             ConfiguracionScreen(
                 viewModel = configuracionViewModel,
-                rol = sesionViewModel.rol,
+                sesion = sesionViewModel,
                 alVolver = { navController.popBackStack() },
-                alCambiarContrasena = { navController.navigate(Rutas.CambiarContrasena.ruta) }
+                alEditarPerfil = { navController.navigate(Rutas.Perfil.ruta) },
+                alCambiarContrasena = { navController.navigate(Rutas.CambiarContrasena.ruta) },
+                alCuentaEliminada = { irALogin(navController) },
+                textoAviso = { compromisosViewModel.textoAviso(configuracionViewModel.diasAviso) }
             )
         }
 
@@ -336,7 +345,6 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
         composable(Rutas.HomeAgente.ruta) {
             HomeAgenteScreen(
                 viewModel = agenteViewModel,
-                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
@@ -348,7 +356,6 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             HomeEjecutivoScreen(
                 viewModel = ejecutivoViewModel,
                 alRegistrar = { navController.navigate(Rutas.RegistrarCompromiso.ruta) },
-                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,
@@ -363,7 +370,6 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
             }
             HomeAdminScreen(
                 viewModel = adminViewModel,
-                alAbrirPerfil = { navController.navigate(Rutas.Perfil.ruta) },
                 alAbrirConfiguracion = { navController.navigate(Rutas.Configuracion.ruta) },
                 alCerrarSesion = { irALogin(navController) },
                 bienvenida = sesionViewModel.bienvenida,

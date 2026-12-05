@@ -60,6 +60,17 @@ class ConfiguracionViewModelTest {
     }
 
     @Test
+    fun avisosDisponibles_necesitanElPermisoYElInterruptor() {
+        val viewModel = ConfiguracionViewModel(app)
+
+        assertTrue(viewModel.avisosDisponibles(permisoNotificaciones = true))
+        assertFalse(viewModel.avisosDisponibles(permisoNotificaciones = false))
+
+        viewModel.cambiarAvisos(false)
+        assertFalse(viewModel.avisosDisponibles(permisoNotificaciones = true))
+    }
+
+    @Test
     fun cambiar_actualizaLaPantallaYGuardaEnElTelefono() {
         val viewModel = ConfiguracionViewModel(app)
 

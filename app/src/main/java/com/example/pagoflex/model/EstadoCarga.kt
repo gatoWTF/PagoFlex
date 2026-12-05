@@ -25,7 +25,7 @@ sealed class EstadoCarga {
 
     data object CopiaLocal : EstadoCarga() {
         override val hayDatos = true
-        override val aviso = "Sin conexión: estás viendo la última copia guardada en el teléfono."
+        override val aviso = "No se pudo actualizar: estás viendo la última copia guardada en el teléfono."
         override val sePuedeReintentar = true
     }
 }

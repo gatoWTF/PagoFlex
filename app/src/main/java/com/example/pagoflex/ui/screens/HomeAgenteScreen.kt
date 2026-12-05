@@ -44,6 +44,8 @@ import com.example.pagoflex.ui.components.AvisoCarga
 import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
+import com.example.pagoflex.ui.theme.Pendiente
+import com.example.pagoflex.ui.theme.PendienteFondo
 import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.viewmodel.AgenteViewModel
@@ -292,12 +294,12 @@ private fun FilaReporte(
 private fun EstadoReporteChip(estado: EstadoReporte) {
     val fondo = when (estado) {
         EstadoReporte.ABIERTO -> MaterialTheme.colorScheme.errorContainer
-        EstadoReporte.EN_GESTION -> MaterialTheme.colorScheme.tertiaryContainer
+        EstadoReporte.EN_GESTION -> PendienteFondo
         EstadoReporte.RESUELTO -> MaterialTheme.colorScheme.secondaryContainer
     }
     val texto = when (estado) {
         EstadoReporte.ABIERTO -> MaterialTheme.colorScheme.onErrorContainer
-        EstadoReporte.EN_GESTION -> MaterialTheme.colorScheme.onTertiaryContainer
+        EstadoReporte.EN_GESTION -> Pendiente
         EstadoReporte.RESUELTO -> MaterialTheme.colorScheme.onSecondaryContainer
     }
     Row(

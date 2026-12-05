@@ -186,7 +186,7 @@ private fun FormularioCuentaInterna(viewModel: AdminViewModel) {
             CampoContrasena(
                 valor = viewModel.contrasena,
                 onValorCambia = viewModel::cambiarContrasena,
-                etiqueta = "Contraseña temporal",
+                etiqueta = "Contraseña inicial",
                 visible = viewModel.contrasenaVisible,
                 onAlternarVisible = viewModel::alternarContrasenaVisible,
                 error = viewModel.errorContrasena

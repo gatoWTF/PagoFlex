@@ -144,7 +144,7 @@ class AdminViewModel(
             else -> null
         }
         errorContrasena = when {
-            contrasena.isEmpty() -> "Ingresa una contraseña temporal"
+            contrasena.isEmpty() -> "Ingresa una contraseña inicial"
             !Validaciones.contrasenaValida(contrasena) || !Validaciones.tieneMayuscula(contrasena) ||
                 !Validaciones.tieneMinuscula(contrasena) || !Validaciones.tieneNumero(contrasena) ->
                 "La contraseña debe tener al menos ${Validaciones.LARGO_MINIMO_CONTRASENA} caracteres, una mayúscula, una minúscula y un número"

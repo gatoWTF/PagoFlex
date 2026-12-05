@@ -51,7 +51,7 @@ class AdminViewModelTest {
         assertEquals("Ingresa el nombre", viewModel.errorNombre)
         assertEquals("Ingresa el RUT", viewModel.errorRut)
         assertEquals("Ingresa el correo", viewModel.errorCorreo)
-        assertEquals("Ingresa una contraseña temporal", viewModel.errorContrasena)
+        assertEquals("Ingresa una contraseña inicial", viewModel.errorContrasena)
         assertEquals("Elige la empresa del ejecutivo", viewModel.errorEmpresa)
     }
 

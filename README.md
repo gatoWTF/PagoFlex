@@ -38,6 +38,7 @@ App en Kotlin con Jetpack Compose (MVVM), conectada por Retrofit a microservicio
 
 **Administrador PagoFlex**
 - Crear cuentas de ejecutivos (con su empresa) y de agentes, y ver la lista de cuentas internas.
+- Buscar cuentas por nombre, correo o empresa (sin importar tildes) y filtrarlas por rol: Todos, Ejecutivos o Agentes.
 
 **Cuentas de ejemplo**: `crojas@correo.ejemplo` (usuario final), `chenriquez@creditoandino.ejemplo` (ejecutivo), `alagos@pagoflex.ejemplo` (agente) y `admin@pagoflex.ejemplo` (administrador).
 

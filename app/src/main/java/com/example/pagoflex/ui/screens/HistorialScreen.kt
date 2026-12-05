@@ -48,6 +48,7 @@ import com.example.pagoflex.ui.theme.ExitoFondo
 import com.example.pagoflex.ui.theme.PagoFlexTheme
 import com.example.pagoflex.ui.theme.Vencido
 import com.example.pagoflex.ui.theme.VencidoFondo
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.viewmodel.CompromisosViewModel
 
@@ -182,7 +183,7 @@ private fun FilaComprobante(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = comprobante.empresa + " · " + comprobante.fechaHora,
+                    text = comprobante.empresa + " · " + FormatoFecha.paraMostrar(comprobante.fechaHora),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

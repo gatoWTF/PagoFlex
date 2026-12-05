@@ -57,6 +57,7 @@ import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.styles.EstilosCampo
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.utils.Validaciones
 import com.example.pagoflex.viewmodel.EjecutivoViewModel
@@ -386,7 +387,7 @@ private fun FilaCompromisoEmpresa(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Cuota " + compromiso.cuota + " · vence " + compromiso.fechaVencimiento,
+                        text = "Cuota " + compromiso.cuota + " · vence " + FormatoFecha.paraMostrar(compromiso.fechaVencimiento),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

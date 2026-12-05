@@ -314,7 +314,7 @@ class CompromisosViewModelTest {
             viewModel.textoAviso(3, hoy)
         )
         assertEquals(
-            "Tu próximo pago vence el 19-12-2026. Total por pagar: \$14.000",
+            "Tu próximo pago vence el 19/12/2026. Total por pagar: \$14.000",
             viewModel.textoAviso(1, inicioDeMes)
         )
     }

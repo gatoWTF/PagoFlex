@@ -52,6 +52,7 @@ import com.example.pagoflex.ui.components.NotaInfo
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.utils.Notificaciones
 import com.example.pagoflex.viewmodel.CompromisosViewModel
@@ -248,7 +249,7 @@ private fun ResumenSituacion(
                     Text(
                         text = when {
                             avisoSinDatos != null -> avisoSinDatos
-                            proximoVencimiento != null -> proximoVencimiento
+                            proximoVencimiento != null -> FormatoFecha.paraMostrar(proximoVencimiento)
                             vencidos > 0 -> "Paga tus vencidos"
                             else -> "Sin pagos pendientes"
                         },

@@ -44,6 +44,7 @@ import com.example.pagoflex.ui.components.AvisoCarga
 import com.example.pagoflex.ui.components.AvisoError
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import com.example.pagoflex.viewmodel.AgenteViewModel
 import com.example.pagoflex.viewmodel.ReporteGestion
@@ -236,7 +237,7 @@ private fun FilaReporte(
                 EstadoReporteChip(reporte.estado)
             }
             Text(
-                text = reporte.usuario + " · " + reporte.fecha,
+                text = reporte.usuario + " · " + FormatoFecha.paraMostrar(reporte.fecha),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Dimens.espacioMini)

@@ -47,6 +47,7 @@ import com.example.pagoflex.ui.components.NotaInfo
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,7 +152,7 @@ fun DetalleCompromisoScreen(
             }
             FilaDato(etiquetaTotal, FormatoMoneda.clp(compromiso.totalAPagar))
             HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.espacioChico))
-            FilaDato("Vence", compromiso.fechaVencimiento)
+            FilaDato("Vence", FormatoFecha.paraMostrar(compromiso.fechaVencimiento))
             FilaDato("Cuota", compromiso.cuota)
             if (compromiso.estaPorPagar) {
                 FilaDato("Cuotas por pagar", compromiso.cuotasPorPagar.toString())

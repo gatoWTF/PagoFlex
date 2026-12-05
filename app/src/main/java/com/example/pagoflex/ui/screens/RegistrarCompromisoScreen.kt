@@ -50,6 +50,7 @@ import com.example.pagoflex.ui.components.NotaInfo
 import com.example.pagoflex.ui.styles.EstilosCampo
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.Validaciones
 import com.example.pagoflex.viewmodel.RegistrarCompromisoViewModel
 import java.text.SimpleDateFormat
@@ -205,10 +206,10 @@ fun RegistrarCompromisoScreen(
 
             when {
                 feriadoElegido != null -> NotaInfo(
-                    texto = "El ${feriadoElegido.fecha} es feriado: ${feriadoElegido.nombre}. Revisa si la cuota debe vencer ese día."
+                    texto = "El ${FormatoFecha.paraMostrar(feriadoElegido.fecha)} es feriado: ${feriadoElegido.nombre}. Revisa si la cuota debe vencer ese día."
                 )
                 proximoFeriado != null -> NotaInfo(
-                    texto = "Próximo feriado: ${proximoFeriado.fecha}, ${proximoFeriado.nombre}",
+                    texto = "Próximo feriado: ${FormatoFecha.paraMostrar(proximoFeriado.fecha)}, ${proximoFeriado.nombre}",
                     icono = R.drawable.ic_dias_aviso
                 )
                 errorFeriados != null -> Text(
@@ -281,7 +282,7 @@ fun RegistrarCompromisoScreen(
                     },
                     headline = {
                         val elegida = estadoCalendario.selectedDateMillis?.let { millis ->
-                            val formato = SimpleDateFormat("dd-MM-yyyy", Locale.US)
+                            val formato = SimpleDateFormat("dd/MM/yyyy", Locale.US)
                             formato.timeZone = TimeZone.getTimeZone("UTC")
                             formato.format(Date(millis))
                         }

@@ -20,6 +20,7 @@ import com.example.pagoflex.model.Compromiso
 import com.example.pagoflex.model.EstadoCarga
 import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.model.EstadoReporte
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -163,6 +164,7 @@ class CompromisosViewModel @JvmOverloads constructor(
         val total = FormatoMoneda.clp(totalPorPagar)
         val porVencer = porVencerDentroDe(dias, hoy)
         val plazo = if (dias == 1) "hoy o mañana" else "en los próximos $dias días"
+        val proximo = proximoVencimiento
         return when {
             cantidadVencidos == 1 ->
                 "Tienes 1 pago vencido. Total por pagar: $total"
@@ -172,8 +174,8 @@ class CompromisosViewModel @JvmOverloads constructor(
                 "1 pago vence $plazo: ${FormatoMoneda.clp(porVencer.first().totalAPagar)}. Total por pagar: $total"
             porVencer.size > 1 ->
                 "${porVencer.size} pagos vencen $plazo. Total por pagar: $total"
-            proximoVencimiento != null ->
-                "Tu próximo pago vence el $proximoVencimiento. Total por pagar: $total"
+            proximo != null ->
+                "Tu próximo pago vence el ${FormatoFecha.paraMostrar(proximo)}. Total por pagar: $total"
             else -> "No tienes pagos pendientes."
         }
     }

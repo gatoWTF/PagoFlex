@@ -28,6 +28,7 @@ import com.example.pagoflex.model.EstadoCompromiso
 import com.example.pagoflex.ui.styles.EstilosTarjeta
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
+import com.example.pagoflex.utils.FormatoFecha
 import com.example.pagoflex.utils.FormatoMoneda
 
 @Composable
@@ -70,7 +71,7 @@ fun FilaCompromiso(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = compromiso.empresa + " · " + compromiso.fechaVencimiento,
+                    text = compromiso.empresa + " · " + FormatoFecha.paraMostrar(compromiso.fechaVencimiento),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

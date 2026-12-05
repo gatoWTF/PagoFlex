@@ -82,9 +82,9 @@ class CompromisoRepository(
     } catch (e: HttpException) {
         throw Exception(mensajeDelServidor(e))
     } catch (e: SocketTimeoutException) {
-        throw Exception("El servidor de compromisos tardó demasiado en responder. Intenta de nuevo en unos segundos")
+        throw SinConexionException("El servidor de compromisos tardó demasiado en responder. Intenta de nuevo en unos segundos")
     } catch (e: IOException) {
-        throw Exception("No se pudo conectar con el servidor de compromisos")
+        throw SinConexionException("No se pudo conectar con el servidor de compromisos")
     }
 
     private fun mensajeDelServidor(e: HttpException): String {

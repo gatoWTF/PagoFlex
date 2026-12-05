@@ -1,6 +1,7 @@
 package com.example.pagoflex.viewmodel
 
 import com.example.pagoflex.data.CompromisoRepository
+import com.example.pagoflex.data.SinConexionException
 import com.example.pagoflex.data.local.DatosSemilla
 import com.example.pagoflex.data.local.PagoFlexDatabase
 import com.example.pagoflex.data.local.dao.CompromisoGuardadoDao
@@ -189,6 +190,21 @@ class CompromisosViewModelTest {
         viewModel.consumirErrorPago()
 
         assertNull(viewModel.errorPago)
+    }
+
+    @Test
+    fun pagar_sinConexion_avisaSinVolverACargar() {
+        coEvery { repositorio.pagar("CP-1") } throws
+            SinConexionException("No se pudo conectar con el servidor de compromisos")
+        viewModel.cargarUsuario(RUT_CAMILA)
+        var recibido: Comprobante? = null
+
+        viewModel.pagar("CP-1") { recibido = it }
+
+        assertNull(recibido)
+        assertFalse(viewModel.pagando)
+        assertEquals("No se pudo conectar con el servidor de compromisos", viewModel.errorPago)
+        coVerify(exactly = 1) { repositorio.listarPorUsuario(RUT_CAMILA) }
     }
 
     @Test

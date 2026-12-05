@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -21,11 +22,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -58,6 +63,7 @@ fun DetalleCompromisoScreen(
     alVerErrorPago: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    var confirmarPago by remember { mutableStateOf(false) }
     LaunchedEffect(errorPago) {
         errorPago?.let { texto ->
             snackbarHostState.showSnackbar(AvisoError(texto))
@@ -172,7 +178,7 @@ fun DetalleCompromisoScreen(
             if (compromiso.sePuedePagar) {
                 BotonPrincipal(
                     texto = if (pagando) "Procesando…" else "Pagar " + FormatoMoneda.clp(compromiso.totalAPagar),
-                    onClick = { if (!pagando) alPagar(compromiso.folio) },
+                    onClick = { if (!pagando) confirmarPago = true },
                     cargando = pagando,
                     icono = R.drawable.ic_pagar,
                     modifier = Modifier.fillMaxWidth()
@@ -188,6 +194,38 @@ fun DetalleCompromisoScreen(
             }
         }
     }
+
+    if (confirmarPago && compromiso != null) {
+        DialogoConfirmarPago(
+            compromiso = compromiso,
+            alConfirmar = {
+                confirmarPago = false
+                alPagar(compromiso.folio)
+            },
+            alCancelar = { confirmarPago = false }
+        )
+    }
+}
+
+@Composable
+private fun DialogoConfirmarPago(
+    compromiso: Compromiso,
+    alConfirmar: () -> Unit,
+    alCancelar: () -> Unit
+) {
+    val detalle = "\"" + compromiso.concepto + "\" de " + compromiso.empresa + ", cuota " + compromiso.cuota + "."
+    val recargo = if (compromiso.recargo > 0) " Incluye " + FormatoMoneda.clp(compromiso.recargo) + " de recargo." else ""
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        title = { Text("¿Pagar " + FormatoMoneda.clp(compromiso.totalAPagar) + "?") },
+        text = { Text(detalle + recargo) },
+        confirmButton = {
+            TextButton(onClick = alConfirmar) { Text("Pagar") }
+        },
+        dismissButton = {
+            TextButton(onClick = alCancelar) { Text("Cancelar") }
+        }
+    )
 }
 
 @Composable

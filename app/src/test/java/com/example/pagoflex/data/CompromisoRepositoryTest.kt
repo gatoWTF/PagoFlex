@@ -18,6 +18,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -121,5 +122,17 @@ class CompromisoRepositoryTest {
 
         assertTrue(mensajeDe { repositorio.obtener("lento") }!!.contains("tardó demasiado"))
         assertEquals("No se pudo conectar con el servidor de compromisos", mensajeDe { repositorio.obtener("caido") })
+    }
+
+    @Test
+    fun sinConexion_seDistingueDeUnErrorDelServidor() = runTest {
+        coEvery { api.obtener("caido") } throws IOException()
+        coEvery { api.obtener("rechazado") } throws DatosDePrueba.errorHttp(409, "{}")
+
+        val sinRed = runCatching { repositorio.obtener("caido") }.exceptionOrNull()
+        val delServidor = runCatching { repositorio.obtener("rechazado") }.exceptionOrNull()
+
+        assertTrue(sinRed is SinConexionException)
+        assertFalse(delServidor is SinConexionException)
     }
 }

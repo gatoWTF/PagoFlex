@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pagoflex.data.CompromisoRepository
+import com.example.pagoflex.data.SinConexionException
 import com.example.pagoflex.data.local.PagoFlexDatabase
 import com.example.pagoflex.data.local.entity.CompromisoGuardadoEntity
 import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
@@ -208,6 +209,8 @@ class CompromisosViewModel @JvmOverloads constructor(
                     .copy(siguienteCuota = respuesta.siguienteCuota?.aModelo())
                 ultimoComprobante = comprobante
                 alTerminar(comprobante)
+            } catch (e: SinConexionException) {
+                errorPago = e.message
             } catch (e: Exception) {
                 errorPago = e.message ?: "No se pudo procesar el pago. Intenta de nuevo."
                 recargar()

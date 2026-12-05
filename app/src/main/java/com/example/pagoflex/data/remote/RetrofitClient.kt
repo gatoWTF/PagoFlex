@@ -11,7 +11,7 @@ object RetrofitClient {
     private const val URL_GATEWAY = "https://0k707gs4-8080.brs.devtunnels.ms/"
 
     private val cliente: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .connectionPool(ConnectionPool(5, 30, TimeUnit.SECONDS))

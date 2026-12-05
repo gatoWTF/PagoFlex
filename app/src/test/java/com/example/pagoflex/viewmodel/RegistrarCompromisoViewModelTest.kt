@@ -50,9 +50,9 @@ class RegistrarCompromisoViewModelTest {
         assertEquals("Ingresa el nombre del deudor", viewModel.errorDeudor)
         assertEquals("Ingresa el concepto", viewModel.errorConcepto)
         assertEquals("Ingresa una cantidad entre 1 y 120", viewModel.errorTotalCuotas)
-        assertEquals("Debe estar entre 1 y la cantidad de cuotas", viewModel.errorCuotaInicial)
-        assertEquals("Monto inválido (entero positivo)", viewModel.errorMonto)
+        assertEquals("Ingresa el monto", viewModel.errorMonto)
         assertEquals("Ingresa una fecha válida (DD/MM/AAAA)", viewModel.errorFecha)
+        assertNull(viewModel.errorCuotaInicial)
     }
 
     @Test

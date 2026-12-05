@@ -76,11 +76,17 @@ class RegistrarCompromisoViewModel : ViewModel() {
             "Ingresa una cantidad entre 1 y ${Validaciones.MAXIMO_CUOTAS}" else null
 
     val errorCuotaInicial: String?
-        get() = if (intentoEnvio && !Validaciones.cuotaInicialValida(cuotaInicial, totalCuotas))
+        get() = if (intentoEnvio && Validaciones.cantidadCuotasValida(totalCuotas) &&
+            !Validaciones.cuotaInicialValida(cuotaInicial, totalCuotas))
             "Debe estar entre 1 y la cantidad de cuotas" else null
 
     val errorMonto: String?
-        get() = if (intentoEnvio && !Validaciones.montoValido(monto)) "Monto inválido (entero positivo)" else null
+        get() = when {
+            !intentoEnvio -> null
+            monto.isBlank() -> "Ingresa el monto"
+            !Validaciones.montoValido(monto) -> "El monto debe ser un número entero mayor a 0"
+            else -> null
+        }
 
     val errorFecha: String?
         get() = when {

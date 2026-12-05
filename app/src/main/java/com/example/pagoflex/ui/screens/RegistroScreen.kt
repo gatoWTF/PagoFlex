@@ -28,7 +28,6 @@ import com.example.pagoflex.ui.components.CampoContrasena
 import com.example.pagoflex.ui.components.CampoTexto
 import com.example.pagoflex.ui.components.EncabezadoMarca
 import com.example.pagoflex.ui.components.NotaInfo
-import com.example.pagoflex.ui.components.PieConfianza
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
 
@@ -156,8 +155,6 @@ fun RegistroScreen(
                 }
             }
 
-            Spacer(Modifier.size(Dimens.espacioMini))
-            PieConfianza(texto = stringResource(R.string.pie_prototipo))
         }
     }
 }

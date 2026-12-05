@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimarioClaro,
-    onPrimary = PrimarioOscuro,
+    primary = Primario,
+    onPrimary = Blanco,
     primaryContainer = PrimarioOscuro,
     onPrimaryContainer = PrimarioClaro,
     secondary = Secundario,
@@ -38,8 +38,8 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer = Vencido,
     secondaryContainer = ExitoFondo,
     onSecondaryContainer = Exito,
-    tertiaryContainer = PendienteFondo,
-    onTertiaryContainer = Pendiente,
+    tertiaryContainer = PendienteFondoOscuro,
+    onTertiaryContainer = Acento,
 
     surfaceDim = SuperficieTenueOscura,
     surfaceBright = SuperficieBrillanteOscura,

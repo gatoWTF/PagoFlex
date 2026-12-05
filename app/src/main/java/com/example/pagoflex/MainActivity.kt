@@ -197,6 +197,7 @@ private fun AppPagoFlex(configuracionViewModel: ConfiguracionViewModel) {
                 onAlternarVisible = registroViewModel::alternarContrasenaVisible,
                 onCrearCuenta = registroViewModel::crearCuenta,
                 onIrALogin = { navController.popBackStack() },
+                onNombrePerderFoco = registroViewModel::validarNombre,
                 onRutPerderFoco = registroViewModel::validarRut,
                 onCorreoPerderFoco = registroViewModel::validarCorreo,
                 errorNombre = registroViewModel.errorNombre,

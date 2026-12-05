@@ -20,8 +20,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.pagoflex.R
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.ui.theme.PagoFlexTheme
-import com.example.pagoflex.ui.theme.Pendiente
-import com.example.pagoflex.ui.theme.PendienteFondo
 
 @Composable
 fun NotaInfo(
@@ -32,21 +30,21 @@ fun NotaInfo(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(PendienteFondo, RoundedCornerShape(Dimens.radioCampo))
+            .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(Dimens.radioCampo))
             .padding(Dimens.espacioMedio),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             painter = painterResource(icono),
             contentDescription = null,
-            tint = Pendiente,
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.size(Dimens.tamanoIcono)
         )
         Spacer(Modifier.size(Dimens.espacioChico))
         Text(
             text = texto,
             style = MaterialTheme.typography.bodySmall,
-            color = Pendiente
+            color = MaterialTheme.colorScheme.onTertiaryContainer
         )
     }
 }

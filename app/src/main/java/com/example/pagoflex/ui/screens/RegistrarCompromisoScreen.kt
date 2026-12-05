@@ -231,7 +231,7 @@ fun RegistrarCompromisoScreen(
                 texto = if (formulario.registrando) "Registrando…" else "Registrar",
                 onClick = { formulario.enviar(onRegistrar) },
                 cargando = formulario.registrando,
-                icono = R.drawable.ic_ingresar,
+                icono = R.drawable.ic_editar,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = Dimens.espacioChico)

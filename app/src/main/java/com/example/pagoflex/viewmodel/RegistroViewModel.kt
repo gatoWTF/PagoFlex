@@ -67,6 +67,10 @@ class RegistroViewModel(
 
     fun alternarConfirmarVisible() { confirmarVisible = !confirmarVisible }
 
+    fun validarNombre() {
+        errorNombre = if (nombre.isBlank()) null else evaluarNombre()
+    }
+
     fun validarRut() {
         errorRut = if (rut.isBlank() || Validaciones.rutValido(rut)) null else "RUT no válido"
     }
@@ -77,11 +81,7 @@ class RegistroViewModel(
     }
 
     fun validar(): Boolean {
-        errorNombre = when {
-            nombre.isBlank() -> "Ingresa tu nombre"
-            !Validaciones.nombreLargo(nombre) -> "El nombre es muy corto"
-            !Validaciones.nombreSoloLetras(nombre) -> "El nombre no puede llevar números"
-            else -> null}
+        errorNombre = if (nombre.isBlank()) "Ingresa tu nombre" else evaluarNombre()
         errorRut = when {
             rut.isBlank() -> "Ingresa tu RUT"
             !Validaciones.rutValido(rut) -> "RUT no válido"
@@ -115,6 +115,12 @@ class RegistroViewModel(
     }
 
     fun consumirUsuario() { usuario = null }
+
+    private fun evaluarNombre(): String? = when {
+        !Validaciones.nombreLargo(nombre) -> "El nombre es muy corto"
+        !Validaciones.nombreSoloLetras(nombre) -> "El nombre no puede llevar números"
+        else -> null
+    }
 
     private fun evaluarContrasena(): String? = when {
         contrasena.isEmpty() -> null

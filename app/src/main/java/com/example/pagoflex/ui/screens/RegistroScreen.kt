@@ -48,6 +48,7 @@ fun RegistroScreen(
     onCrearCuenta: () -> Unit,
     onIrALogin: () -> Unit,
     modifier: Modifier = Modifier,
+    onNombrePerderFoco: (() -> Unit)? = null,
     onRutPerderFoco: (() -> Unit)? = null,
     onCorreoPerderFoco: (() -> Unit)? = null,
     errorNombre: String? = null,
@@ -83,7 +84,8 @@ fun RegistroScreen(
                 onValorCambia = onNombreCambia,
                 etiqueta = stringResource(R.string.label_nombre),
                 icono = R.drawable.ic_perfil,
-                error = errorNombre
+                error = errorNombre,
+                onPerderFoco = onNombrePerderFoco
             )
 
             CampoTexto(

@@ -87,7 +87,7 @@ fun InicioScreen(
 
     LaunchedEffect(bienvenida) {
         if (bienvenida != null) {
-            if (!Notificaciones.tienePermiso(context)) mostrarDialogoPermiso = true
+            if (Notificaciones.debePreguntar(context)) mostrarDialogoPermiso = true
             snackbarHostState.showSnackbar(bienvenida)
             alMostrarBienvenida()
         }
@@ -108,11 +108,15 @@ fun InicioScreen(
         DialogoPermisoNotificaciones(
             alActivar = {
                 mostrarDialogoPermiso = false
+                Notificaciones.marcarPreguntado(context)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permisoNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },
-            alRechazar = { mostrarDialogoPermiso = false }
+            alRechazar = {
+                mostrarDialogoPermiso = false
+                Notificaciones.marcarPreguntado(context)
+            }
         )
     }
 

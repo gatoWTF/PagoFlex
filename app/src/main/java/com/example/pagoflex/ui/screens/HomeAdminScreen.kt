@@ -21,10 +21,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.pagoflex.R
+import com.example.pagoflex.model.FiltroCuentas
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
 import com.example.pagoflex.ui.components.AvisoCarga
@@ -47,6 +50,7 @@ import com.example.pagoflex.ui.components.CampoContrasena
 import com.example.pagoflex.ui.components.CampoTexto
 import com.example.pagoflex.ui.components.NotaInfo
 import com.example.pagoflex.ui.components.SnackbarPagoFlex
+import com.example.pagoflex.ui.styles.EstilosCampo
 import com.example.pagoflex.ui.theme.Dimens
 import com.example.pagoflex.viewmodel.AdminViewModel
 
@@ -130,9 +134,50 @@ fun HomeAdminScreen(
                         AvisoCarga(estado = viewModel.estado, alReintentar = viewModel::reintentar)
                     }
                 }
+            } else {
+                item {
+                    BuscadorCuenta(
+                        texto = viewModel.busquedaCuenta,
+                        alCambiar = viewModel::cambiarBusquedaCuenta,
+                        alLimpiar = viewModel::limpiarBusquedaCuenta
+                    )
+                }
+                item {
+                    FiltroCuentasChips(
+                        filtro = viewModel.filtroCuentas,
+                        cantidad = viewModel::cantidadCuentas,
+                        alCambiar = viewModel::cambiarFiltroCuentas
+                    )
+                }
             }
-            items(viewModel.cuentas, key = { it.id }) { cuenta ->
-                FilaCuentaInterna(cuenta, viewModel.nombreEmpresa(cuenta.empresaCodigo))
+
+            val visibles = viewModel.cuentasVisibles
+            val buscando = viewModel.busquedaCuenta.isNotBlank()
+            if (buscando && visibles.isNotEmpty()) {
+                item {
+                    Text(
+                        text = if (visibles.size == 1) "1 cuenta encontrada" else "${visibles.size} cuentas encontradas",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (visibles.isEmpty() && viewModel.cuentas.isNotEmpty()) {
+                item {
+                    Text(
+                        text = if (buscando) "No hay cuentas que coincidan con la búsqueda en esta categoría."
+                        else "No hay cuentas en esta categoría.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            items(visibles, key = { it.id }) { cuenta ->
+                FilaCuentaInterna(
+                    cuenta = cuenta,
+                    empresa = viewModel.nombreEmpresa(cuenta.empresaCodigo),
+                    modifier = Modifier.animateItem()
+                )
             }
         }
     }
@@ -245,9 +290,9 @@ private fun SelectorEmpresa(viewModel: AdminViewModel) {
 }
 
 @Composable
-private fun FilaCuentaInterna(cuenta: Usuario, empresa: String) {
+private fun FilaCuentaInterna(cuenta: Usuario, empresa: String, modifier: Modifier = Modifier) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(Dimens.espacioMedio)) {
@@ -258,6 +303,45 @@ private fun FilaCuentaInterna(cuenta: Usuario, empresa: String) {
                 else cuenta.rol.etiqueta,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun BuscadorCuenta(texto: String, alCambiar: (String) -> Unit, alLimpiar: () -> Unit) {
+    OutlinedTextField(
+        value = texto,
+        onValueChange = alCambiar,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Buscar por nombre, correo o empresa") },
+        leadingIcon = {
+            Icon(painter = painterResource(R.drawable.ic_buscar), contentDescription = null)
+        },
+        trailingIcon = {
+            if (texto.isNotEmpty()) {
+                TextButton(onClick = alLimpiar) { Text("Limpiar") }
+            }
+        },
+        singleLine = true,
+        shape = EstilosCampo.forma,
+        colors = EstilosCampo.colores()
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FiltroCuentasChips(
+    filtro: FiltroCuentas,
+    cantidad: (FiltroCuentas) -> Int,
+    alCambiar: (FiltroCuentas) -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.espacioChico)) {
+        FiltroCuentas.entries.forEach { opcion ->
+            FilterChip(
+                selected = filtro == opcion,
+                onClick = { alCambiar(opcion) },
+                label = { Text(opcion.etiqueta + " (" + cantidad(opcion) + ")") }
             )
         }
     }

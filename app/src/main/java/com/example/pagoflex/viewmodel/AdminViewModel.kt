@@ -9,8 +9,10 @@ import com.example.pagoflex.data.UsuarioRepository
 import com.example.pagoflex.data.local.dao.EmpresaClienteDao
 import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
 import com.example.pagoflex.model.EstadoCarga
+import com.example.pagoflex.model.FiltroCuentas
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
+import com.example.pagoflex.model.buscarCuentas
 import com.example.pagoflex.utils.Validaciones
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -65,6 +67,23 @@ class AdminViewModel(
 
     var estado by mutableStateOf<EstadoCarga>(EstadoCarga.Listo)
         private set
+
+    var filtroCuentas by mutableStateOf(FiltroCuentas.TODOS)
+        private set
+    var busquedaCuenta by mutableStateOf("")
+        private set
+
+    private val cuentasBuscadas: List<Usuario>
+        get() = buscarCuentas(cuentas, busquedaCuenta, ::nombreEmpresa)
+
+    val cuentasVisibles: List<Usuario>
+        get() = cuentasBuscadas.filter { filtroCuentas.incluye(it.rol) }
+
+    fun cantidadCuentas(filtro: FiltroCuentas): Int = cuentasBuscadas.count { filtro.incluye(it.rol) }
+
+    fun cambiarFiltroCuentas(nuevo: FiltroCuentas) { filtroCuentas = nuevo }
+    fun cambiarBusquedaCuenta(texto: String) { busquedaCuenta = texto }
+    fun limpiarBusquedaCuenta() { busquedaCuenta = "" }
 
     fun cargar(idAdministrador: Long) {
         adminId = idAdministrador

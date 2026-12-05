@@ -37,5 +37,5 @@ fun contarClientes(compromisos: List<CompromisoEmpresa>): Int =
 private fun soloRut(texto: String): String =
     texto.uppercase().filter { it.isDigit() || it == 'K' }
 
-private fun sinTildes(texto: String): String =
+internal fun sinTildes(texto: String): String =
     Normalizer.normalize(texto, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")

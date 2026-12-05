@@ -5,6 +5,7 @@ import com.example.pagoflex.data.local.DatosSemilla
 import com.example.pagoflex.data.local.dao.EmpresaClienteDao
 import com.example.pagoflex.data.local.entity.EmpresaClienteEntity
 import com.example.pagoflex.model.EstadoCarga
+import com.example.pagoflex.model.FiltroCuentas
 import com.example.pagoflex.model.RolUsuario
 import com.example.pagoflex.model.Usuario
 import com.example.pagoflex.soporte.ReglaCorrutinas
@@ -177,6 +178,62 @@ class AdminViewModelTest {
         viewModel.reintentar()
 
         assertEquals(EstadoCarga.Listo, viewModel.estado)
+    }
+
+    private val tomas = Usuario(31, "Tomás Peña", "16.203.481-5", "tpena@andino.ejemplo", RolUsuario.EJECUTIVO, empresaCodigo = "EC-03")
+    private val daniela = Usuario(32, "Daniela Muñoz", "17.845.302-9", "dmunoz@pagoflex.ejemplo", RolUsuario.AGENTE)
+
+    private fun cargarTresCuentas() {
+        coEvery { repositorio.listarCuentasInternas(21) } returns listOf(paula, tomas, daniela)
+        viewModel.cargar(21)
+    }
+
+    @Test
+    fun buscarCuenta_porNombreSinTildesOPorCorreo() {
+        cargarTresCuentas()
+
+        viewModel.cambiarBusquedaCuenta("tomas")
+        assertEquals(listOf(tomas), viewModel.cuentasVisibles)
+
+        viewModel.cambiarBusquedaCuenta("  @pagoflex  ")
+        assertEquals(listOf(daniela), viewModel.cuentasVisibles)
+
+        viewModel.limpiarBusquedaCuenta()
+        assertEquals("", viewModel.busquedaCuenta)
+        assertEquals(3, viewModel.cuentasVisibles.size)
+    }
+
+    @Test
+    fun buscarCuenta_porEmpresa_encuentraASusEjecutivos() {
+        val dao = mockk<EmpresaClienteDao>()
+        every { dao.observarTodas() } returns MutableStateFlow(DatosSemilla.empresas)
+        viewModel.cargarEmpresas(dao)
+        regla.dispatcher.scheduler.advanceUntilIdle()
+        cargarTresCuentas()
+
+        viewModel.cambiarBusquedaCuenta("credito andino")
+
+        assertEquals(listOf(tomas), viewModel.cuentasVisibles)
+    }
+
+    @Test
+    fun filtroCuentas_muestraSoloElRolElegidoYCuentaSegunLaBusqueda() {
+        cargarTresCuentas()
+        assertEquals(3, viewModel.cantidadCuentas(FiltroCuentas.TODOS))
+        assertEquals(2, viewModel.cantidadCuentas(FiltroCuentas.EJECUTIVOS))
+        assertEquals(1, viewModel.cantidadCuentas(FiltroCuentas.AGENTES))
+
+        viewModel.cambiarFiltroCuentas(FiltroCuentas.AGENTES)
+        assertEquals(FiltroCuentas.AGENTES, viewModel.filtroCuentas)
+        assertEquals(listOf(daniela), viewModel.cuentasVisibles)
+
+        viewModel.cambiarBusquedaCuenta("Paula")
+        assertTrue(viewModel.cuentasVisibles.isEmpty())
+        assertEquals(1, viewModel.cantidadCuentas(FiltroCuentas.EJECUTIVOS))
+        assertEquals(0, viewModel.cantidadCuentas(FiltroCuentas.AGENTES))
+
+        viewModel.cambiarFiltroCuentas(FiltroCuentas.EJECUTIVOS)
+        assertEquals(listOf(paula), viewModel.cuentasVisibles)
     }
 
     @Test

@@ -15,7 +15,7 @@ App en Kotlin con Jetpack Compose (MVVM), conectada por Retrofit a microservicio
 **Todos los roles**
 - Inicio de sesión contra el servidor y recuperación de la contraseña con un código de 6 dígitos (el envío por correo está simulado).
 - Perfil: foto con la cámara o la galería, que se sube al servidor (la base guarda solo su URL), editar nombre y correo, y datos de contacto.
-- Configuración: tema oscuro con un interruptor y sección Seguridad para cambiar la contraseña.
+- Configuración: el perfil arriba para editarlo, tema oscuro, permisos de cámara y notificaciones con su estado real, y sección Seguridad para cambiar la contraseña. Para el usuario final también reúne los avisos de vencimiento y eliminar la cuenta.
 - Si el servidor no responde, la pantalla lo dice y ofrece reintentar, en vez de mostrar montos en cero.
 
 **Usuario final**

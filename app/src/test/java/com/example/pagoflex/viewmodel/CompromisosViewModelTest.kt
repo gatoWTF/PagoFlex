@@ -137,6 +137,19 @@ class CompromisosViewModelTest {
     }
 
     @Test
+    fun cargarUsuario_cuandoRoomTerminaDeSembrar_cambiaElCodigoPorElNombre() {
+        empresas.value = emptyList<EmpresaClienteEntity>()
+        viewModel.cargarUsuario(RUT_CAMILA)
+        regla.dispatcher.scheduler.advanceUntilIdle()
+
+        empresas.value = DatosSemilla.empresas
+        regla.dispatcher.scheduler.advanceUntilIdle()
+
+        val esperado = DatosSemilla.empresas.first { it.codigo == "EC-03" }.nombreFantasia
+        assertEquals(esperado, viewModel.buscarPorFolio("CP-1")?.empresa)
+    }
+
+    @Test
     fun cargarUsuario_conElServidorCaido_avisaYPermiteReintentar() {
         coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } throws
             Exception("Sin conexión") andThen listOf(DatosDePrueba.compromiso())

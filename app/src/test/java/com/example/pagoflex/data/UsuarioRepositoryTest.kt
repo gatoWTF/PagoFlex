@@ -122,7 +122,10 @@ class UsuarioRepositoryTest {
         coEvery { api.descargarFoto("api/usuarios/fotos/usuario_3.jpg") } throws IOException()
 
         assertNull(repositorio.descargarFoto("/api/usuarios/fotos/usuario_1.jpg"))
-        assertEquals("Error del servidor (500)", mensajeDe { repositorio.descargarFoto("/api/usuarios/fotos/usuario_2.jpg") })
+        assertEquals(
+            "El servicio de usuarios no está disponible en este momento. Intenta de nuevo en unos minutos",
+            mensajeDe { repositorio.descargarFoto("/api/usuarios/fotos/usuario_2.jpg") }
+        )
         assertEquals("No se pudo conectar con el servidor", mensajeDe { repositorio.descargarFoto("/api/usuarios/fotos/usuario_3.jpg") })
     }
 

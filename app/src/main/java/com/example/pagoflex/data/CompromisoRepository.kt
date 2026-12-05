@@ -94,6 +94,10 @@ class CompromisoRepository(
         } catch (ex: Exception) {
             null
         }
-        return if (mensaje.isNullOrBlank()) "Error del servidor (${e.code()})" else mensaje
+        return when {
+            !mensaje.isNullOrBlank() -> mensaje
+            e.code() >= 500 -> "El servicio de compromisos no está disponible en este momento. Intenta de nuevo en unos minutos"
+            else -> "No se pudo completar la operación (código ${e.code()})"
+        }
     }
 }

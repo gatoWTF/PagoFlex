@@ -62,10 +62,18 @@ class CompromisosViewModel @JvmOverloads constructor(
 
     private var empresas: Map<String, EmpresaClienteEntity> = emptyMap()
 
+    private var compromisosRecibidos: List<CompromisoResponse> = emptyList()
+
+    private var pagosRecibidos: List<ComprobanteResponse> = emptyList()
+
+    private var esperandoEmpresas = false
+
     private var ultimoComprobante: Comprobante? = null
 
     fun cargarUsuario(rut: String) {
         rutUsuario = rut
+        compromisosRecibidos = emptyList()
+        pagosRecibidos = emptyList()
         compromisos = emptyList()
         comprobantes = emptyList()
         reportes = emptyList()
@@ -86,16 +94,13 @@ class CompromisosViewModel @JvmOverloads constructor(
         val rut = rutUsuario ?: return
         try {
             cargarEmpresas()
-            val lista = repositorio.listarPorUsuario(rut)
-            val pagos = repositorio.listarComprobantes(rut)
-            compromisos = lista.map { it.aModelo() }
-            val compromisoPorFolio = compromisos.associateBy { it.folio }
-            comprobantes = pagos
-                .map { it.aModelo(compromisoPorFolio) }
-                .sortedByDescending { ordenFechaHora(it.fechaHora) }
+            compromisosRecibidos = repositorio.listarPorUsuario(rut)
+            pagosRecibidos = repositorio.listarComprobantes(rut)
+            armarListas()
             reportes = runCatching { repositorio.listarReportesDe(rut) }.getOrDefault(reportes)
             guardarCopiaLocal(rut)
             estado = EstadoCarga.Listo
+            if (empresas.isEmpty()) esperarEmpresas()
         } catch (e: Exception) {
             if (compromisos.isEmpty()) compromisos = leerCopiaLocal(rut)
             estado = if (compromisos.isEmpty()) EstadoCarga.Error() else EstadoCarga.CopiaLocal
@@ -121,6 +126,32 @@ class CompromisosViewModel @JvmOverloads constructor(
             db.empresaClienteDao().observarTodas().first { it.isNotEmpty() }
         } ?: emptyList()
         empresas = lista.associateBy { it.codigo }
+    }
+
+    private fun armarListas() {
+        compromisos = compromisosRecibidos.map { it.aModelo() }
+        val compromisoPorFolio = compromisos.associateBy { it.folio }
+        comprobantes = pagosRecibidos
+            .map { it.aModelo(compromisoPorFolio) }
+            .sortedByDescending { ordenFechaHora(it.fechaHora) }
+    }
+
+    private fun esperarEmpresas() {
+        if (esperandoEmpresas) return
+        esperandoEmpresas = true
+        viewModelScope.launch {
+            try {
+                val lista = db.empresaClienteDao().observarTodas().first { it.isNotEmpty() }
+                empresas = lista.associateBy { it.codigo }
+                val rut = rutUsuario
+                if (rut != null && compromisosRecibidos.isNotEmpty()) {
+                    armarListas()
+                    guardarCopiaLocal(rut)
+                }
+            } finally {
+                esperandoEmpresas = false
+            }
+        }
     }
 
     fun consumirMensaje() {

@@ -109,10 +109,15 @@ class CompromisoRepositoryTest {
     }
 
     @Test
-    fun errorDelServidorSinMensaje_muestraElCodigo() = runTest {
+    fun errorDelServidorSinMensaje_explicaSegunElCodigo() = runTest {
         coEvery { api.listarReportes() } throws DatosDePrueba.errorHttp(500, "no es json")
+        coEvery { api.obtener("CP-0") } throws DatosDePrueba.errorHttp(404, "no es json")
 
-        assertEquals("Error del servidor (500)", mensajeDe { repositorio.listarReportes() })
+        assertEquals(
+            "El servicio de compromisos no está disponible en este momento. Intenta de nuevo en unos minutos",
+            mensajeDe { repositorio.listarReportes() }
+        )
+        assertEquals("No se pudo completar la operación (código 404)", mensajeDe { repositorio.obtener("CP-0") })
     }
 
     @Test

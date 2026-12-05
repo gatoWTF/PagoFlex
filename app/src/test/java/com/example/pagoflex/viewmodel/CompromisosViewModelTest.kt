@@ -270,6 +270,39 @@ class CompromisosViewModelTest {
     }
 
     @Test
+    fun cargarUsuario_sinConexion_ordenaLaCopiaPorFechaYNoPorDia() {
+        fun guardado(folio: String, fecha: String) = CompromisoGuardadoEntity.desde(
+            Compromiso(
+                folio = folio,
+                empresa = "Club Los Halcones",
+                rubro = "Club deportivo",
+                concepto = "Cuota social",
+                cuotaActual = 1,
+                totalCuotas = 12,
+                monto = 15000,
+                fechaVencimiento = fecha,
+                estado = EstadoCompromiso.VENCIDO
+            ),
+            RUT_CAMILA
+        )
+        coEvery { repositorio.listarPorUsuario(RUT_CAMILA) } throws Exception("Sin conexión")
+        coEvery { copia.listarDelUsuario(RUT_CAMILA) } returns listOf(
+            guardado("CP-NOV", "05-11-2026"),
+            guardado("CP-OCT-10", "10-10-2026"),
+            guardado("CP-ENE", "02-01-2027"),
+            guardado("CP-OCT-25", "25-10-2026")
+        )
+
+        viewModel.cargarUsuario(RUT_CAMILA)
+
+        assertEquals(EstadoCarga.CopiaLocal, viewModel.estado)
+        assertEquals(
+            listOf("CP-OCT-10", "CP-OCT-25", "CP-NOV", "CP-ENE"),
+            viewModel.compromisos.map { it.folio }
+        )
+    }
+
+    @Test
     fun reportarProblema_avisaElNumeroDelReporte() {
         coEvery { repositorio.crearReporte("CP-1", RUT_CAMILA, "Otro", "Detalle") } returns DatosDePrueba.reporte("RP-7")
         viewModel.cargarUsuario(RUT_CAMILA)

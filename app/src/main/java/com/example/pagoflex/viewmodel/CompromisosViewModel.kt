@@ -117,8 +117,11 @@ class CompromisosViewModel @JvmOverloads constructor(
     }
 
     private suspend fun leerCopiaLocal(rut: String): List<Compromiso> =
-        runCatching { db.compromisoGuardadoDao().listarDelUsuario(rut).map { it.aModelo() } }
-            .getOrDefault(emptyList())
+        runCatching {
+            db.compromisoGuardadoDao().listarDelUsuario(rut)
+                .map { it.aModelo() }
+                .sortedBy { aOrden(it.fechaVencimiento) }
+        }.getOrDefault(emptyList())
 
     private suspend fun cargarEmpresas() {
         if (empresas.isNotEmpty()) return

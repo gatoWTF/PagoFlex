@@ -92,4 +92,16 @@ App en Kotlin con Jetpack Compose (MVVM), conectada por Retrofit a microservicio
 
 ## 6. APK firmado y llave
 
+- El APK y el AAB firmados (`app-release.apk` y `app-release.aab`) y la llave `pagoflex.jks` se entregan en el ZIP de firma del AVA. Por seguridad, la llave y sus contraseñas no se suben al repositorio (están en `.gitignore`).
+- La firma está configurada en `app/build.gradle.kts` (`signingConfigs`). Los datos se leen de un archivo `keystore.properties` en la carpeta raíz del proyecto, que tampoco se sube:
+
+```properties
+storeFile=C:/ruta/a/pagoflex.jks
+storePassword=<contraseña del almacén>
+keyAlias=<alias de la llave>
+keyPassword=<contraseña de la llave>
+```
+
+- Con ese archivo, `.\gradlew assembleRelease` genera el APK firmado en `app/build/outputs/apk/release/` y `.\gradlew bundleRelease` genera el AAB en `app/build/outputs/bundle/release/`. Sin el archivo, el proyecto compila y se ejecuta igual.
+
 ![APK firmado y llave pagoflex.jks](capturas/firma.png)
